@@ -7,8 +7,10 @@
 (function (raiz, fabrica) {
   if (typeof module === 'object' && module.exports) module.exports = fabrica;
   else raiz.crearDatos = fabrica;
-})(typeof self !== 'undefined' ? self : this, function crearDatos(sb, L) {
+})(typeof self !== 'undefined' ? self : this, function crearDatos(sb, L, Cal) {
   'use strict';
+  // Módulo de cálculo único (calculo.js): en el navegador es window.Calculo, en Node se carga aquí
+  Cal = Cal || (typeof Calculo !== 'undefined' ? Calculo : (typeof require === 'function' ? require('./calculo.js') : null));
   const TABLAS = ['accounts', 'household_members', 'categories', 'movements', 'recurring', 'subscriptions', 'metals', 'category_rules', 'cycle_history'];
   const ESTADOS = ['Previsto', 'Por confirmar', 'Confirmado', 'Anulado'];
   const conHacia = (t) => t === 'Transferencia' || t === 'Ahorro / inversión';
@@ -144,6 +146,10 @@
         ciclo: { nombre: c.nombre, inicio: L.dmy(ini), fin: L.dmy(fin), cierre: L.dmy(c.cierre) },
       },
       resumen: res,
+      teQueda: Cal ? Cal.teQueda(catsLogica(), X.movs, c) : null,
+      proximos: X.movs.filter((m) => L.PENDIENTES.indexOf(m.estado) !== -1 && m.fecha >= hoy() && m.fecha <= fin)
+        .sort((a, b) => (a.fecha < b.fecha ? -1 : 1)).slice(0, 6)
+        .map((m) => ({ fila: m.id, fecha: m.fecha, tipo: m.tipo, cat: m.cat, conc: m.conc, imp: m.imp, parte: m.parte, cuenta: m.cuenta })),
       pendientes: pend.map((m) => ({ fila: m.id, fecha: m.fecha, tipo: m.tipo, cat: m.cat, conc: m.conc, imp: m.imp, cuenta: m.cuenta, estado: m.estado })),
       recientes: [],
       movimientos: X.movs,
@@ -517,6 +523,31 @@
       if (Math.abs(p - m.parte) > 0.004) await sb.from('movements').update({ mi_parte: p }).eq('id', m.id);
     }
   }
+  /* ───── Cambios al momento (antes de que conteste el servidor) ─────
+   * Cada función cambia D en local igual que lo hará la base de datos. Si el servidor falla, se deshace. */
+  const tmpId = () => 'tmp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+  const cambiarFila = (id, f) => { D.movements = D.movements.map((r) => (r.id === id ? Object.assign({}, r, f(r)) : r)); };
+  const LOCAL = {
+    agregarMovimiento(m) {
+      const f = aFila(m);
+      D.movements = D.movements.concat([Object.assign({ id: tmpId(), user_id: uid, origen: null, creado_en: ahora(), confirmado_en: f.estado === 'Confirmado' ? ahora() : null }, f)]);
+    },
+    editarMovimiento(id, conc, m) {
+      const antes = movPorId(id);
+      const f = aFila(Object.assign({ pagadoPor: antes.pagadoPor, de: antes.de, pagoA: antes.pagoA, ajuste: antes.ajuste }, m));
+      cambiarFila(id, (r) => Object.assign(f, { confirmado_en: f.estado === 'Confirmado' && r.estado !== 'Confirmado' ? ahora() : r.confirmado_en }));
+    },
+    eliminarMovimiento(id) { movPorId(id); D.movements = D.movements.filter((r) => r.id !== id); },
+    confirmarMovimiento(id, conc, fecha, imp) {
+      const m = movPorId(id), f = aFila(Object.assign({}, m, { fecha, imp, estado: 'Confirmado' }));
+      cambiarFila(id, () => ({ fecha: f.fecha, importe: f.importe, mi_parte: f.mi_parte, estado: 'Confirmado', confirmado_en: ahora() }));
+    },
+    anularMovimiento(id) { movPorId(id); cambiarFila(id, () => ({ estado: 'Anulado' })); },
+    actualizarSaldo(id, saldo) {
+      D.accounts = D.accounts.map((a) => (a.id === id ? Object.assign({}, a, { saldo_base: red(Number(saldo)), fecha_base: hoy(), base_en: ahora() }) : a));
+    },
+  };
+
   A.rehacerPartes = async () => { await rehacerPartes(); return 'Recalculado'; };
 
   /* ───── Bienvenida: crea todo de una vez (se puede repetir sin duplicar) ───── */
@@ -561,7 +592,7 @@
   }
   async function borrarTodo() { ok(await sb.rpc('borrar_mis_datos')); }
 
-  return {
+  const api = {
     sb, L,
     async cargar() { await leer(); if (await preparar()) await leer(); return construir(); },
     /** Solo lectura (para el email): resumen de un ciclo sin generar ni cerrar nada. anterior = el último ciclo terminado. */
@@ -572,13 +603,37 @@
         cuentas: X.cuentas.map((a) => ({ nombre: a.nombre, rol: a.rol, saldo: X.saldos[a.nombre] || 0 })), patrimonio: patrimonio(), banco: banco(),
         pendientes: X.movs.filter((m) => m.fecha >= c.inicio && m.fecha <= c.fin && L.PENDIENTES.indexOf(m.estado) !== -1).length };
     },
+    /**
+     * Ejecuta una acción. Si tiene versión local, primero cambia los datos en el móvil y avisa a alCambiar(S)
+     * para pintar al momento; luego guarda en el servidor y, si falla, deshace y vuelve a avisar.
+     */
     async accion(nombre, ...args) {
       if (!A[nombre]) throw new Error('Acción desconocida: ' + nombre);
       if (!X) await leer();
-      const mensaje = await A[nombre](...args);
-      await leer();
+      let copia = null;
+      if (LOCAL[nombre] && api.alCambiar) {
+        copia = Object.assign({}, D);
+        LOCAL[nombre](...args); // si los datos no son válidos lanza el error aquí, sin tocar nada
+        indexar(); api.alCambiar(construir(), D);
+      }
+      let mensaje;
+      try { mensaje = await A[nombre](...args); }
+      catch (e) {
+        if (copia) { D = copia; indexar(); api.alCambiar(construir(), D); }
+        throw e;
+      }
+      try { await leer(); } catch (e) { if (!copia) throw e; } // guardado ya: si falla la relectura, vale lo local
       return { mensaje, datos: construir() };
     },
+    /** Arranque instantáneo: pinta con las filas guardadas en el móvil (IndexedDB) mientras llega lo nuevo. */
+    desdeCache(filas, usuario) {
+      if (!filas || !filas.settings) return null;
+      D = filas; uid = usuario || uid; indexar();
+      return construir();
+    },
+    /** Filas tal cual, para guardarlas en el móvil. */
+    crudo: () => D,
+    alCambiar: null,
     async completarBienvenida(w) { await leer(); await completarBienvenida(w); await leer(); await preparar(); await leer(); return construir(); },
     detalleMes, exportar, borrarTodo,
     /** Clave del atajo de Siri: se crea aquí, se enseña una vez y solo se guarda su hash. */
@@ -628,4 +683,5 @@
     uid: () => uid,
     _interno: () => ({ D, X }),
   };
+  return api;
 });

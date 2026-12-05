@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi presupuesto</title>
 <meta name="description" content="Mi presupuesto personal: cuentas, categorías, ahorro y gastos compartidos.">
-<meta name="theme-color" content="#F7F5F0">
+<meta name="theme-color" content="#090B0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Presupuesto">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -296,9 +296,115 @@
   .faq p { margin:8px 0 0; color:var(--sub); font-size:14px; line-height:1.55; }
   .faq a, #v-ayuda a { color:var(--blue-d); }
   #bienvenida .card { max-width:540px; }
+
+  /* ═══════ Rediseño · fase 1: negro, cristal y lima (siempre oscuro) ═══════ */
+  :root { color-scheme:dark;
+    --bg:#090B0F; --card:#12151B; --tx:#F3F5F7; --sub:#8D94A3; --line:rgba(255,255,255,.08);
+    --lima:#C8F53C; --rosa:#FF5C7A; --azul:#5AA8FF; --vio:#A88BFF; --nar:#FFB45A; --hoja:#151820;
+    --blue:rgba(200,245,60,.16); --blue-d:#C8F53C; --blue-s:rgba(90,168,255,.14); --yellow-d:#FFB45A; --yellow-s:rgba(255,180,90,.12);
+    --lemon:rgba(200,245,60,.14); --coffee:#F3F5F7;
+    --btn:#C8F53C; --btn-tx:#0B0D10; --pos:#C8F53C; --neg:#FF5C7A; --pos-s:rgba(200,245,60,.14); --neg-s:rgba(255,92,122,.14);
+    --glass:rgba(255,255,255,.055); --glass-b:rgba(255,255,255,.09); --glass-hi:rgba(255,255,255,.05); --shadow:none;
+    --c-fijo:#5AA8FF; --c-var:#FFB45A; --c-aho:#A88BFF; --c-libre:rgba(255,255,255,.08); --r:18px; }
+  html,body { background:var(--bg); }
+  body::before { inset:0 !important; opacity:1 !important; background:radial-gradient(1200px 600px at 80% -10%, #1b2410 0, transparent 60%), var(--bg) !important; }
+  h1 { font-size:28px; }
+  h2 { color:var(--sub); letter-spacing:.08em; }
+  .script { color:var(--lima); }
+  .card { -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; }
+  .hero { background:linear-gradient(135deg,#DDFB6A,#9BD61E); color:#111; border:0; }
+  .hero .sub, .hero .lbl { color:#111; opacity:.7; }
+  .hero .mini, .card:not(.hero) .mini { background:rgba(0,0,0,.1); border-color:rgba(0,0,0,.08); }
+  .card:not(.hero) .mini { background:var(--glass); border-color:var(--glass-b); }
+  .hero .pos { color:#1D4300; } .hero .neg { color:#B0002A; }
+  .mini { background:var(--glass); border-color:var(--glass-b); }
+  .chip { background:var(--lemon); color:var(--lima); }
+  .chip.blue { background:var(--blue-s); color:var(--azul); }
+  .tag { background:var(--lemon); color:var(--lima); }
+  .banner { background:rgba(200,245,60,.1); color:var(--tx); border:1px solid rgba(200,245,60,.25); }
+  .pill { background:var(--lima); color:#111; }
+  .stack, .bar, .hbar { background:rgba(255,255,255,.08); }
+  .ico { background:rgba(255,255,255,.06); border:0; color:var(--lima); border-radius:12px; }
+  .ico svg, .si { width:18px; height:18px; flex:0 0 auto; }
+  .si { vertical-align:-3px; }
+  .cchip.on { background:var(--lima); border-color:var(--lima); color:#111; }
+  input, select { background:rgba(255,255,255,.05); -webkit-backdrop-filter:none; backdrop-filter:none; }
+  input:focus, select:focus { outline:2px solid rgba(200,245,60,.5); border-color:var(--lima); }
+  input[type=checkbox] { accent-color:var(--lima); }
+  option { background:var(--hoja); color:var(--tx); }
+  .sheet { background:rgba(0,0,0,.6); }
+  .sheet .panel { background:var(--hoja); border:1px solid var(--glass-b); border-bottom:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .sheet .grab { background:#3a3f4a; }
+  .toast.err { background:var(--rosa); color:#111; border:0; }
+  .spin { border-color:rgba(200,245,60,.2); border-top-color:var(--lima); }
+  .menu-item .mi-ico { background:rgba(255,255,255,.06); border:0; }
+  .menu-item .mi-ico svg { stroke:var(--lima); }
+  .menu-item .mi-b { background:var(--rosa); color:#111; }
+  .back { color:var(--lima); }
+  .linkbtn, .faq a, #v-ayuda a { color:var(--lima); }
+  .pcard .acts button { background:var(--glass); border-color:var(--glass-b); }
+  .pcard .acts .yes { background:var(--lima); border-color:var(--lima); color:#111; }
+  /* barra inferior: 4 pestañas + botón central */
+  nav.tabs { background:rgba(22,25,32,.94); border:1px solid var(--glass-b); border-radius:30px; box-shadow:0 14px 34px rgba(0,0,0,.55); align-items:center; padding:6px 6px; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); }
+  nav.tabs button { color:var(--sub); font-size:10.5px; gap:2px; }
+  nav.tabs button.on { color:var(--lima); font-weight:600; }
+  nav.tabs svg { width:22px; height:22px; fill:none; stroke:none; }
+  nav.tabs .plus .p { background:var(--lima); color:#111; width:50px; height:50px; border-radius:50%; margin-top:0; box-shadow:0 6px 20px rgba(200,245,60,.28); }
+  nav.tabs .plus svg { width:24px; height:24px; }
+  nav.tabs .badge { background:var(--rosa); color:#111; }
+  /* Inicio */
+  .cab { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:2px 0 14px; }
+  .cab-n { font-size:24px; font-weight:800; letter-spacing:-.03em; line-height:1.1; }
+  .cab-b { display:flex; gap:8px; align-items:center; }
+  .cab .refresh { float:none; margin:0; width:40px; height:40px; border-radius:50%; padding:0; display:grid; place-items:center; }
+  .avatar { width:40px; height:40px; border-radius:50%; border:1px solid var(--glass-b); background:linear-gradient(135deg,#2B3040,#1A1D26); color:var(--lima); font:inherit; font-weight:800; font-size:16px; cursor:pointer; display:grid; place-items:center; }
+  .wallet { position:relative; margin-bottom:12px; cursor:pointer; }
+  .wcard { position:absolute; left:0; right:0; height:118px; border-radius:20px; padding:13px 16px; display:flex; flex-direction:column; justify-content:space-between; border:1px solid rgba(255,255,255,.08); box-shadow:0 -6px 20px rgba(0,0,0,.35); }
+  .wcard .wt { display:flex; justify-content:space-between; gap:8px; font-size:12.5px; font-weight:600; opacity:.85; }
+  .wcard.front { background:linear-gradient(135deg,#DDFB6A,#9BD61E); color:#111; border:0; }
+  .wcard .ws { font-size:11.5px; opacity:.7; }
+  .wcard .wv { font-size:26px; font-weight:800; letter-spacing:-.03em; line-height:1.1; }
+  .tq { cursor:pointer; }
+  .tq .sp, .sp { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .tq .lnk { color:var(--lima); font-size:13px; font-weight:600; white-space:nowrap; }
+  .tq-n { font-size:40px; font-weight:800; letter-spacing:-.04em; line-height:1.08; margin:4px 0 4px; }
+  .tq-n small { font-size:20px; color:var(--sub); font-weight:700; }
+  .mc { padding:12px 14px; cursor:pointer; }
+  .mc-v { font-weight:800; font-size:17px; margin-top:2px; letter-spacing:-.02em; }
+  .fila { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .fila:last-child { border-bottom:0; }
+  .fila .n { flex:1; min-width:0; }
+  .fila .n > div:first-child { font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fila .a { font-weight:700; white-space:nowrap; text-align:right; font-size:14px; }
+  .fila .bar { margin-top:6px; }
+  .hd { font-size:11px; color:var(--sub); font-weight:700; letter-spacing:.08em; text-transform:uppercase; margin:16px 2px 2px; }
+  .tq-total { display:flex; justify-content:space-between; font-weight:800; font-size:18px; margin-top:12px; padding:14px 16px; border-radius:16px; background:var(--glass); border:1px solid var(--glass-b); }
+  .grp { padding:12px 0; border-bottom:1px solid var(--line); }
+  .grp:last-child { border-bottom:0; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></symbol>
+ <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h11l2-8H7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/></symbol>
+ <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></symbol>
+ <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.6" fill="currentColor"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+ <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="3.5" cy="6" r="1.5" fill="currentColor"/><circle cx="3.5" cy="12" r="1.5" fill="currentColor"/><circle cx="3.5" cy="18" r="1.5" fill="currentColor"/></symbol>
+ <symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z" fill="currentColor"/><path d="M14 2a8 8 0 0 1 8 8h-8z" fill="currentColor" opacity=".55"/></symbol>
+ <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z" fill="currentColor"/></symbol>
+ <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16v-4l2-5h12l2 5v4zM4 16v3M20 16v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="7.5" cy="13" r="1.3" fill="currentColor"/><circle cx="16.5" cy="13" r="1.3" fill="currentColor"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21 3.5 12.5a5 5 0 0 1 8.5-6 5 5 0 0 1 8.5 6z" fill="currentColor"/></symbol>
+ <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="18" r="1.3" fill="currentColor"/></symbol>
+ <symbol id="i-piggy" viewBox="0 0 24 24"><path d="M4 12a7 6 0 0 1 13-3l3-1-1 4a6 6 0 0 1-2 5v3h-3v-2h-4v2H7v-3a6 6 0 0 1-3-5z" fill="currentColor"/></symbol>
+ <symbol id="i-plane" viewBox="0 0 24 24"><path d="M2 14l20-8-6 15-3-6z" fill="currentColor"/></symbol>
+ <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z" fill="currentColor"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+ <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/></symbol>
+</svg>
 <div class="loading" id="loading"><div class="spin"></div><div class="script">mi presupuesto</div></div>
 
 <!-- ENTRAR / CREAR CUENTA -->
@@ -334,42 +440,27 @@
 
 <!-- INICIO -->
 <div class="view" id="v-inicio"><div class="wrap">
-  <button class="refresh" onclick="cargar()" aria-label="Actualizar">↻</button>
-  <div class="script">mi presupuesto</div>
-  <h1 id="cicloNombre">–</h1>
-  <div class="sub" id="cicloFechas"></div>
-  <div class="card hero" style="margin-top:16px">
-    <div class="lbl">Neto personal del ciclo</div>
-    <div class="big num" id="neto">–</div>
-    <div class="grid2">
-      <div class="mini"><div class="sub">Ingresos</div><div class="v num" id="kIng">–</div></div>
-      <div class="mini"><div class="sub">Gastos</div><div class="v num" id="kGas">–</div></div>
-      <div class="mini"><div class="sub">Ahorro / inversión</div><div class="v num" id="kAho">–</div></div>
-      <div class="mini"><div class="sub">Plan restante</div><div class="v num" id="kRes">–</div></div>
-    </div>
+  <div class="cab">
+    <div><div class="sub" id="saludo">Hola,</div><div class="cab-n" id="saludoNombre">–</div></div>
+    <div class="cab-b"><button class="refresh" onclick="cargar()" aria-label="Actualizar">↻</button><button class="avatar" id="avatar" onclick="ir('ajustes')" aria-label="Ajustes y perfil">·</button></div>
   </div>
-  <div class="quick" id="quick"></div>
+  <div class="wallet" id="wallet" role="button" tabindex="0" aria-label="Ver patrimonio" onclick="ir('cuentas')"></div>
+  <div class="card tq" id="tqCard" role="button" tabindex="0" onclick="verCalculo()">
+    <div class="sp"><span class="sub">Te queda para gastar</span><span class="lnk">Ver cálculo ›</span></div>
+    <div class="tq-n num" id="tqTotal">–</div>
+    <div class="sub" id="tqLinea"></div>
+    <div class="sub" id="tqVar" style="margin-top:6px"></div>
+  </div>
+  <div class="grid2" style="margin-top:10px">
+    <div class="card mc" id="mcHogar" role="button" tabindex="0"><div class="sub" id="mcHogarT">Plan del mes</div><div class="mc-v num" id="mcHogarV">–</div></div>
+    <div class="card mc" role="button" tabindex="0" onclick="ir('cuentas')"><div class="sub">Patrimonio</div><div class="mc-v num" id="mcPatr">–</div></div>
+  </div>
+  <div id="quick" style="display:none"></div>
   <div id="primeros"></div>
   <div class="banner" id="bannerPend" style="display:none" onclick="ir('pend')">
     <span><b id="bannerN"></b> por confirmar</span><span class="pill">Revisar</span>
   </div>
-
-  <div data-card="flujo"><h2>Ingresos y gastos del ciclo</h2>
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
-      <div><div class="sub" id="fLibreLbl">Te queda libre</div><div style="font-size:26px;font-weight:800;letter-spacing:-.03em" class="num" id="fLibre">–</div></div>
-      <div style="text-align:right"><div class="sub">Tasa de ahorro</div><div class="num" style="font-weight:700" id="fTasa">–</div></div>
-    </div>
-    <div class="flujo-row"><span class="fl">Entra</span><div class="flujo" id="fEntra"></div></div>
-    <div class="flujo-row"><span class="fl">Sale</span><div class="flujo" id="fSale"></div></div>
-    <div class="ftip" id="fTip">Toca una barra para ver el detalle. Lo rayado es lo que aún falta de tu plan.</div>
-    <div class="dist" id="fDist"></div>
-  </div></div>
-
-  <div class="grid2" data-card="prevision" style="margin-top:10px">
-    <div class="card" style="padding:14px"><div class="sub">Puedes gastar al día</div><div class="num" style="font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:2px" id="pDia">–</div><div class="sub" id="pDiaSub" style="font-size:12px;margin-top:2px"></div></div>
-    <div class="card" style="padding:14px"><div class="sub">Neto previsto al cierre</div><div class="num" style="font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:2px" id="pProy">–</div><div class="sub" id="pProySub" style="font-size:12px;margin-top:2px"></div></div>
-  </div>
+  <div id="proxWrap" style="display:none"><h2>Próximos cargos</h2><div class="card" style="padding:4px 16px" id="proximos"></div></div>
 
   <div id="avisosWrap" data-card="avisos" style="display:none"><h2>Avisos</h2><div class="card" style="padding:4px 16px" id="avisos"></div></div>
 
@@ -406,6 +497,8 @@
 <div class="view" id="v-movs"><div class="wrap">
   <div class="script">todo lo anotado</div>
   <h1>Movimientos</h1>
+  <div class="banner" id="movPend" style="display:none" onclick="ir('pend')"><span><b id="movPendN"></b> por confirmar</span><span class="pill">Revisar</span></div>
+  <div style="margin-top:8px"><button class="linkbtn" onclick="ir('import')">Importar extracto del banco ›</button></div>
   <input class="search" id="mBuscar" placeholder="Buscar concepto, nota o cuenta" autocomplete="off">
   <div class="seg" id="mVista" style="margin-top:10px">
     <button class="on" data-v="fecha">Por fecha</button><button data-v="cat">Por categoría</button>
@@ -418,7 +511,7 @@
 
 <!-- PENDIENTES -->
 <div class="view" id="v-pend"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">por revisar</div>
   <h1>Pendientes</h1>
   <div class="sub">Lo de los próximos 8 días y lo que ya venció sin confirmar.</div>
@@ -455,8 +548,8 @@
 
 <!-- CUENTAS -->
 <div class="view" id="v-cuentas"><div class="wrap">
-  <div class="script">mi dinero</div>
-  <h1>Cuentas</h1>
+  <div class="script">todo lo que tienes</div>
+  <h1>Patrimonio</h1>
   <div class="card hero" style="margin-top:16px">
     <div class="lbl">Patrimonio</div>
     <div class="big num" id="patrimonio">–</div>
@@ -480,56 +573,30 @@
   <button class="btn sec" id="abrirCompra">＋ Compra de metal</button></div>
 </div></div>
 
-<!-- MENÚ -->
-<div class="view" id="v-menu"><div class="wrap">
-  <div class="script">todo en un sitio</div>
-  <h1>Menú</h1>
-  <div class="menu-grp"><h2 style="margin-top:6px">Día a día</h2>
-    <div class="card" style="padding:4px 16px">
-      <div class="menu-item" onclick="ir('pend')"><div class="mi-ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></div><div class="mi-t">Pendientes<div class="mi-s">Confirmar recurrentes y previstos</div></div><span class="mi-b" id="menuBadge" style="display:none"></span><span class="arrow">›</span></div>
-      <div class="menu-item" onclick="ir('movs')"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></div><div class="mi-t">Movimientos<div class="mi-s">Por fecha y por categoría</div></div><span class="arrow">›</span></div>
-      <div class="menu-item" onclick="ir('add')"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><div class="mi-t">Añadir movimiento<div class="mi-s">Gasto, ingreso, ahorro…</div></div><span class="arrow">›</span></div>
-      <div class="menu-item" onclick="ir('import')"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><rect x="4" y="17" width="16" height="3" rx="1.5"/></svg></div><div class="mi-t">Importar extracto del banco<div class="mi-s">Excel o CSV · sin duplicar</div></div><span class="arrow">›</span></div>
-      <div class="menu-item" onclick="ir('siri')"><div class="mi-ico"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><path d="M11 17h2"/></svg></div><div class="mi-t">Anotar sin abrir la app<div class="mi-s">Siri y atajo del iPhone</div></div><span class="arrow">›</span></div>
-    </div>
+<!-- PLAN -->
+<div class="view" id="v-plan"><div class="wrap">
+  <div class="script">tu mes</div>
+  <h1 id="planTitulo">Plan</h1>
+  <div class="sub" id="planFechas"></div>
+  <div class="card tq" style="margin-top:14px" role="button" tabindex="0" onclick="verCalculo()">
+    <div class="sp"><span class="sub">Te queda para gastar</span><span class="lnk">Ver cálculo ›</span></div>
+    <div class="tq-n num" id="planTq">–</div>
+    <div class="sub" id="planTqLinea"></div>
   </div>
-  <div class="menu-grp"><h2>Planificar y ahorrar</h2>
-    <div class="card" style="padding:4px 16px">
-      <div class="menu-item" onclick="ir('cats')"><div class="mi-ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><path d="M13 16.5h7M16.5 13v7"/></svg></div><div class="mi-t">Categorías y presupuesto<div class="mi-s" id="menuCats">Nómina, reparto automático e importe de cada categoría</div></div><span class="arrow">›</span></div>
+  <h2>Tu plan del mes</h2>
+  <div class="card" style="padding:4px 16px" id="planGrupos"></div>
+  <h2>Ajustar el plan</h2>
+  <div class="card" style="padding:4px 16px">
+      <div class="menu-item" onclick="ir('cats')"><div class="mi-ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><path d="M13 16.5h7M16.5 13v7"/></svg></div><div class="mi-t">Categorías y presupuesto<div class="mi-s" id="menuCats">Nómina, reparto e importe de cada categoría</div></div><span class="arrow">›</span></div>
       <div class="menu-item" onclick="ir('metas')"><div class="mi-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg></div><div class="mi-t">Metas de ahorro<div class="mi-s" id="menuMetas">Fondo de emergencia, viajes, inversión…</div></div><span class="arrow">›</span></div>
       <div class="menu-item" onclick="ir('subs')"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></div><div class="mi-t">Suscripciones y fijos<div class="mi-s" id="menuSubs">Todo lo que pagas cada mes</div></div><span class="arrow">›</span></div>
-    </div>
-  </div>
-  <div class="menu-grp"><h2>Hogar</h2>
-    <div class="card" style="padding:4px 16px">
-      <div class="menu-item" onclick="ir('comp')"><div class="mi-ico"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5M13 15.2c.9-.5 1.9-.7 3-.7 2.2 0 4.2 1.5 5 4.5"/></svg></div><div class="mi-t">Cuentas compartidas<div class="mi-s" id="menuComp">Quién debe a quién</div></div><span class="arrow">›</span></div>
-      <div id="menuCasas"></div>
-      <div class="menu-item" onclick="ir('hogar')"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></div><div class="mi-t">Gastos del hogar<div class="mi-s" id="menuHogar">Personas y gastos del hogar</div></div><span class="arrow">›</span></div>
-    </div>
-  </div>
-  <div class="menu-grp"><h2>Análisis</h2>
-    <div class="card" style="padding:4px 16px">
       <div class="menu-item" onclick="ir('hist')"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></div><div class="mi-t">Histórico<div class="mi-s">Meses cerrados y su detalle</div></div><span class="arrow">›</span></div>
-      <div class="menu-item" onclick="ir('cuentas')"><div class="mi-ico"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></div><div class="mi-t">Cuentas e inversiones<div class="mi-s">Saldos, metales y patrimonio</div></div><span class="arrow">›</span></div>
-    </div>
-  </div>
-  <div class="menu-grp"><h2>Ayuda</h2>
-    <div class="card" style="padding:4px 16px">
-      <div class="menu-item" onclick="ir('instalar')"><div class="mi-ico"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><path d="M12 8v6M9.5 11.5L12 14l2.5-2.5"/></svg></div><div class="mi-t">Instalar la app<div class="mi-s">Tenla en la pantalla de inicio</div></div><span class="arrow">›</span></div>
-      <div class="menu-item" onclick="ir('ayuda')"><div class="mi-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.2"/></svg></div><div class="mi-t">Ayuda<div class="mi-s">Cómo funciona cada cosa</div></div><span class="arrow">›</span></div>
-      <div class="menu-item" onclick="location.href='privacidad.html'"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg></div><div class="mi-t">Privacidad<div class="mi-s">Qué datos se guardan y tus derechos</div></div><span class="arrow">›</span></div>
-    </div>
-  </div>
-  <div class="menu-grp"><h2>Configuración</h2>
-    <div class="card" style="padding:4px 16px">
-      <div class="menu-item" onclick="ir('ajustes')"><div class="mi-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.1-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2.1 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9c.6.5 1.3.9 2.1 1.2L10 21h4l.5-2.6c.8-.3 1.5-.7 2.1-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg></div><div class="mi-t">Ajustes<div class="mi-s">Cuentas, categorías, hogar y mis datos</div></div><span class="arrow">›</span></div>
-    </div>
   </div>
 </div></div>
 
 <!-- HISTÓRICO -->
 <div class="view" id="v-hist"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">meses cerrados</div>
   <h1>Histórico</h1>
   <div class="sub">Se añade un mes cada día 28. Toca un mes para ver el detalle.</div>
@@ -542,7 +609,7 @@
 
 <!-- METAS DE AHORRO -->
 <div class="view" id="v-metas"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">ahorrar</div>
   <h1>Metas de ahorro</h1>
   <div class="sub">Ponle nombre a tu ahorro. Si enlazas una cuenta, el progreso se calcula con su saldo.</div>
@@ -561,7 +628,7 @@
 
 <!-- CATEGORÍAS Y PRESUPUESTO -->
 <div class="view" id="v-cats"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">planificar</div>
   <h1>Categorías y presupuesto</h1>
   <div class="sub">Escribe tu nómina y te propongo el mejor reparto según tus gastos fijos y variables. Después ajusta cada categoría y guarda.</div>
@@ -596,7 +663,7 @@
 
 <!-- CUENTAS COMPARTIDAS -->
 <div class="view" id="v-comp"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">hogar</div>
   <h1>Cuentas compartidas</h1>
   <div class="sub" id="cpSub">Lo que pagáis entre todos este ciclo y quién debe a quién.</div>
@@ -612,7 +679,7 @@
 
 <!-- SUSCRIPCIONES -->
 <div class="view" id="v-subs"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">cada mes</div>
   <h1>Suscripciones y fijos</h1>
   <div class="card hero" style="margin-top:16px">
@@ -635,7 +702,7 @@
 
 <!-- IMPORTAR EXTRACTO -->
 <div class="view" id="v-import"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">del banco a la app</div>
   <h1>Importar extracto</h1>
   <div class="sub">Descarga los movimientos desde la web o app de tu banco (Excel o CSV) y súbelos aquí. Detecto los que ya tienes y confirmo los previstos.</div>
@@ -658,7 +725,7 @@
 
 <!-- ATAJO DEL IPHONE -->
 <div class="view" id="v-siri"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">sin abrir la app</div>
   <h1>Anotar con Siri</h1>
   <div class="sub">Crea una vez un atajo en tu iPhone y luego di <b>«Oye Siri, anotar gasto»</b> o tócalo en la pantalla de inicio. La categoría se pone sola.</div>
@@ -702,7 +769,7 @@
 
 <!-- GASTOS COMPARTIDOS -->
 <div class="view" id="v-hogar"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">configuración</div>
   <h1>Gastos compartidos</h1>
   <div class="sub">Lo que pagáis entre todos. Tu parte se calcula sola y es la que cuenta en tu presupuesto.</div>
@@ -715,7 +782,7 @@
 
 <!-- HOGAR COMPARTIDO (cuando otra persona me ha invitado) -->
 <div class="view" id="v-casa"><div class="wrap">
-  <div class="topbar" id="csTop"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar" id="csTop"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">hogar compartido</div>
   <h1 id="csTitulo">Hogar</h1>
   <div class="sub" id="csSub">Lo que pagáis entre todos y quién debe a quién.</div>
@@ -731,7 +798,7 @@
 
 <!-- INSTALAR LA APP -->
 <div class="view" id="v-instalar"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">en tu móvil</div>
   <h1>Instalar la app</h1>
   <div class="sub">Tenla en la pantalla de inicio como cualquier otra app: se abre a pantalla completa y más rápido. No ocupa casi nada y no pasa por ninguna tienda.</div>
@@ -740,7 +807,7 @@
 
 <!-- AYUDA -->
 <div class="view" id="v-ayuda"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">dudas</div>
   <h1>Ayuda</h1>
   <div class="card faq" style="margin-top:16px;padding:4px 16px">
@@ -760,9 +827,19 @@
 
 <!-- AJUSTES -->
 <div class="view" id="v-ajustes"><div class="wrap">
-  <div class="topbar"><button class="back" onclick="ir('menu')">‹ Menú</button></div>
-  <div class="script">configuración</div>
+  <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
+  <div class="script">tu perfil</div>
   <h1>Ajustes</h1>
+  <div class="card" style="padding:4px 16px;margin-top:14px">
+      <div class="menu-item" onclick="ir('comp')"><div class="mi-ico"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5M13 15.2c.9-.5 1.9-.7 3-.7 2.2 0 4.2 1.5 5 4.5"/></svg></div><div class="mi-t">Cuentas compartidas<div class="mi-s" id="menuComp">Quién debe a quién</div></div><span class="arrow">›</span></div>
+    <div id="menuCasas"></div>
+      <div class="menu-item" onclick="ir('hogar')"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></div><div class="mi-t">Gastos del hogar<div class="mi-s" id="menuHogar">Personas y gastos del hogar</div></div><span class="arrow">›</span></div>
+      <div class="menu-item" onclick="ir('import')"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><rect x="4" y="17" width="16" height="3" rx="1.5"/></svg></div><div class="mi-t">Importar extracto del banco<div class="mi-s">Excel o CSV · sin duplicar</div></div><span class="arrow">›</span></div>
+      <div class="menu-item" onclick="ir('siri')"><div class="mi-ico"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><path d="M11 17h2"/></svg></div><div class="mi-t">Anotar sin abrir la app<div class="mi-s">Siri y atajo del iPhone</div></div><span class="arrow">›</span></div>
+      <div class="menu-item" onclick="ir('instalar')"><div class="mi-ico"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><path d="M12 8v6M9.5 11.5L12 14l2.5-2.5"/></svg></div><div class="mi-t">Instalar la app<div class="mi-s">Tenla en la pantalla de inicio</div></div><span class="arrow">›</span></div>
+      <div class="menu-item" onclick="ir('ayuda')"><div class="mi-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.2"/></svg></div><div class="mi-t">Ayuda<div class="mi-s">Cómo funciona cada cosa</div></div><span class="arrow">›</span></div>
+      <div class="menu-item" onclick="location.href='privacidad.html'"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg></div><div class="mi-t">Privacidad<div class="mi-s">Qué datos se guardan y tus derechos</div></div><span class="arrow">›</span></div>
+  </div>
   <h2>Mi cuenta</h2>
   <div class="card">
     <div class="sub">Has entrado como</div><div id="ajCorreo" style="font-weight:600;margin-top:2px;word-break:break-all">–</div>
@@ -821,17 +898,18 @@
 </div>
 
 <nav class="tabs" id="tabs" style="display:none">
-  <button data-v="inicio" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Inicio</button>
-  <button data-v="movs"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Movimientos</button>
-  <button data-v="add" class="plus"><span class="p"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Añadir</button>
-  <button data-v="cuentas"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg>Cuentas</button>
-  <button data-v="menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>Menú<span class="badge" id="badge" style="display:none"></span></button>
+  <button data-v="inicio" class="on"><svg><use href="#i-home"/></svg>Inicio</button>
+  <button data-v="movs"><svg><use href="#i-list"/></svg>Movimientos<span class="badge" id="badge" style="display:none"></span></button>
+  <button data-v="nuevo" class="plus" aria-label="Añadir"><span class="p"><svg><use href="#i-plus"/></svg></span></button>
+  <button data-v="plan"><svg><use href="#i-pie"/></svg>Plan</button>
+  <button data-v="cuentas"><svg><use href="#i-gem"/></svg>Patrimonio</button>
 </nav>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="logica.js"></script>
+<script src="calculo.js"></script>
 <script src="datos.js"></script>
 <script>
 /* ───────── Conexión con Supabase ───────── */
@@ -842,7 +920,7 @@ const CFG = window.MP_CONFIG || {};
 // Modo demo: solo en este ordenador (localhost) y con ?demo en la dirección. Datos de mentira en memoria.
 const DEMO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search);
 const CACHE_KEY = 'mp2-datos';
-let sb = null, Dt = null;
+let sb = null, Dt = null, cambiosLocales = 0;
 const esApp = () => window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 function cargarScript(src) {
   return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); });
@@ -853,13 +931,33 @@ async function iniciarConexion() {
     if (!window.supabase || !CFG.supabaseUrl) throw new Error('No se pudo conectar. Revisa la conexión y vuelve a abrir la app.');
     sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   }
-  Dt = crearDatos(sb, Logica);
+  Dt = crearDatos(sb, Logica, window.Calculo);
+  // Cambios al momento: la capa de datos avisa antes de que conteste el servidor (y otra vez si hay que deshacer)
+  Dt.alCambiar = (datos) => { S = datos; cambiosLocales++; pintarTodo(); };
   sb.auth.onAuthStateChange((ev) => {
     if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { mostrarAuth(); ponerModoAuth('nueva'); }, 0);
     if (ev === 'SIGNED_OUT') setTimeout(() => { if ($('setup').style.display !== 'flex') mostrarAuth(); }, 0);
   });
 }
 const cacheKey = () => CACHE_KEY + '-' + ((Dt && Dt.uid()) || '');
+/* Datos en el móvil (IndexedDB): la app se pinta al instante con lo último que vio y luego se pone al día */
+const IDB = {
+  _db: null,
+  abrir() {
+    if (!this._db) this._db = new Promise((ok, ko) => {
+      if (!window.indexedDB) return ko(new Error('sin IndexedDB'));
+      const r = indexedDB.open('mi-presupuesto', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('datos');
+      r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+    });
+    return this._db;
+  },
+  async get(k) { try { const db = await this.abrir(); return await new Promise((ok) => { const r = db.transaction('datos').objectStore('datos').get(k); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); } catch (e) { return null; } },
+  async set(k, v) { try { const db = await this.abrir(); db.transaction('datos', 'readwrite').objectStore('datos').put(v, k); } catch (e) {} },
+  async borrar() { try { const db = await this.abrir(); db.transaction('datos', 'readwrite').objectStore('datos').clear(); } catch (e) {} },
+};
+const filasKey = (u) => 'filas-' + (u || (Dt && Dt.uid()) || '');
+function guardarLocal() { if (Dt && Dt.crudo() && Dt.uid()) IDB.set(filasKey(), Dt.crudo()); }
 async function apiGet(params) {
   if (params.api === 'detalleMes') return Dt.detalleMes(params.mes);
   return Dt.cargar();
@@ -867,7 +965,7 @@ async function apiGet(params) {
 /** Escrituras: devuelven los datos ya actualizados, así no hace falta recargar. */
 async function apiPost(accion, ...args) {
   const r = await Dt.accion(accion, ...args);
-  S = r.datos; ls.set(cacheKey(), JSON.stringify(S)); pintarTodo();
+  S = r.datos; guardarLocal(); pintarTodo();
   return r.mensaje;
 }
 
@@ -875,7 +973,23 @@ async function apiPost(accion, ...args) {
 const $ = (id) => document.getElementById(id);
 const eur = (n) => (Number(n) || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-const emoji = (cat) => { const m = String(cat || '').match(/^\p{Extended_Pictographic}️?/u); return m ? m[0] : '•'; };
+/* Icono SVG de cada categoría (sin emojis): se elige por palabras del nombre */
+const ICONOS = [
+  [/alquiler|hipoteca|casa|hogar|comunidad/i, 'home', 'var(--azul)'], [/luz|electric|gas\b|agua/i, 'bolt', 'var(--nar)'],
+  [/internet|wifi|fibra/i, 'wifi', 'var(--azul)'], [/comida|super|mercadona|compra|aliment/i, 'cart', 'var(--lima)'],
+  [/tel[eé]fono|m[oó]vil/i, 'phone', 'var(--azul)'], [/suscrip|netflix|hbo|disney|prime/i, 'play', 'var(--rosa)'],
+  [/gasolina|coche|transporte|parking|metro|bus/i, 'car', 'var(--vio)'], [/viaje|vacacion/i, 'plane', 'var(--nar)'],
+  [/inversi|emergencia|ahorro|hucha|fondo/i, 'piggy', 'var(--vio)'], [/n[oó]mina|sueldo|ingreso|proyecto|factura/i, 'in', 'var(--lima)'],
+  [/gimnas|deporte|salud|farmacia|m[eé]dic/i, 'heart', 'var(--rosa)'], [/personal|ropa|ocio|regalo|capricho/i, 'bag', 'var(--rosa)'],
+  [/metal|oro|plata/i, 'gem', 'var(--nar)'],
+];
+function icono(cat, tipo) {
+  const t = String(cat || '');
+  const f = ICONOS.find((x) => x[0].test(t));
+  const [n, col] = f ? [f[1], f[2]] : tipo === 'Transferencia' ? ['swap', 'var(--sub)'] : tipo === 'Ingreso' || tipo === 'Reintegro' ? ['in', 'var(--lima)'] : ['dot', 'var(--sub)'];
+  return `<svg class="si" style="color:${col}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+}
+const emoji = (cat) => icono(cat);
 const sinEmoji = (cat) => String(cat || '').replace(/^\p{Extended_Pictographic}️?\s*/u, '');
 const fechaCorta = (ymd) => { if (!ymd) return ''; const [y, m, d] = ymd.split('-'); return `${d}/${m}`; };
 const num = (s) => { let t = String(s).replace(/\s|€/g, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); else if (/^[+-]?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ''); return Number(t); };
@@ -884,7 +998,7 @@ const hoyLocal = () => { const d = new Date(); return new Date(d.getTime() - d.g
 const mayus = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 const signoEur = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + eur(Math.abs(n));
 const clsSigno = (n) => n > 0.004 ? 'pos' : n < -0.004 ? 'neg' : '';
-const PALETA = ['#4E7F8B', '#D9B63C', '#2D120D', '#9CC8D2', '#F2DE8A', '#7B6A63', '#CDE3E8', '#B08F2A'];
+const PALETA = ['#C8F53C', '#5AA8FF', '#A88BFF', '#FFB45A', '#FF5C7A', '#5FD3C6', '#8D94A3', '#E8E0A0'];
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 function fechaLarga(ymd) {
@@ -903,13 +1017,22 @@ function toast(t, err) {
   const el = $('toast'); el.textContent = t; el.className = 'toast on' + (err ? ' err' : '');
   clearTimeout(tt); tt = setTimeout(() => el.className = 'toast', 2800);
 }
+/* Cada pantalla cuelga de una de las 4 pestañas (o de Ajustes, que se abre desde tu foto) */
+const PADRE = { pend: 'movs', import: 'movs', hist: 'plan', metas: 'plan', cats: 'plan', subs: 'plan', comp: 'inicio', ajustes: 'inicio',
+  hogar: 'ajustes', siri: 'ajustes', instalar: 'ajustes', ayuda: 'ajustes', casa: 'ajustes', add: 'inicio' };
+const PESTANAS = ['inicio', 'movs', 'plan', 'cuentas'];
+const tabDe = (v) => { let t = v, n = 0; while (PADRE[t] && n++ < 5) t = PADRE[t]; return t; };
+function atras() { ir(PADRE[vistaActual] || 'inicio'); }
 function ir(v) {
+  if (v === 'menu') v = 'ajustes';
+  if (v === 'nuevo') { abrirNuevo(); return; }
   vistaActual = v;
   document.querySelectorAll('.view').forEach((x) => x.classList.remove('on'));
-  const tab = ['inicio', 'movs', 'add', 'cuentas'].includes(v) ? v : 'menu';
+  const tab = v === 'add' ? '' : tabDe(v);
   document.querySelectorAll('nav.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.v === tab));
   $('v-' + v).classList.add('on');
   window.scrollTo(0, 0);
+  if (sucias.has(v)) pintarVista(v);
   if (v === 'add') setTimeout(() => $('imp').focus(), 150);
   if (v === 'hogar') pintarHogar();
   if (v === 'ajustes') pintarAjustes();
@@ -924,6 +1047,15 @@ function ir(v) {
   if (v === 'cuentas') marcarPaso('saldos');
   if (v === 'cats') marcarPaso('presupuesto');
 }
+/* Botón +: qué quieres anotar */
+function abrirNuevo() {
+  const op = (t, ic, col, sub, f) => `<div class="fila" role="button" tabindex="0" style="cursor:pointer" onclick="cerrarHoja();${f}"><div class="ico"><svg class="si" style="color:${col}"><use href="#i-${ic}"/></svg></div><div class="n"><div>${t}</div><div class="sub">${sub}</div></div><span class="arrow">›</span></div>`;
+  abrirHoja('añadir', '¿Qué anotas?', op('Gasto', 'cart', 'var(--rosa)', 'Una compra, un recibo…', "nuevoCon({tipo:'Gasto'})")
+    + op('Ingreso', 'in', 'var(--lima)', 'Nómina, un proyecto…', "nuevoCon({tipo:'Ingreso'})")
+    + op('Mover dinero', 'swap', 'var(--azul)', 'Entre tus cuentas. No es gasto', "nuevoCon({tipo:'Transferencia'})")
+    + op('Ahorrar', 'piggy', 'var(--vio)', 'A tu hucha o inversión', 'ahorrarAhora()')
+    + op('Me devuelven', 'in', 'var(--nar)', 'Lo que te pasa otra persona', "nuevoCon({tipo:'Reintegro'})"));
+}
 document.querySelectorAll('nav.tabs button').forEach((b) => b.onclick = () => ir(b.dataset.v));
 
 /* ───────── Carga: primero lo guardado, luego lo nuevo ───────── */
@@ -935,11 +1067,14 @@ function cargar() {
     const ses = (await sb.auth.getSession()).data.session;
     if (!ses) { mostrarAuth(); return; }
     const ck = CACHE_KEY + '-' + ses.user.id;
-    if (!S) { try { const c = JSON.parse(ls.get(ck)); if (c && c.v2 && c.resumen && !c.necesitaBienvenida) { S = c; arrancar(); } } catch (e) {} }
+    ls.del(ck); // la copia antigua (localStorage) ya no se usa: ahora va en IndexedDB
+    if (!S) {
+      try { const f = await IDB.get(filasKey(ses.user.id)); const c = f && Dt.desdeCache(f, ses.user.id); if (c && !c.necesitaBienvenida) { S = c; arrancar(); } } catch (e) {}
+    }
     actualizando(true);
     try {
       const d = await Dt.cargar();
-      S = d; ls.set(ck, JSON.stringify(d)); ls.set('mp2-hora', new Date().toISOString());
+      S = d; guardarLocal(); ls.set('mp2-hora', new Date().toISOString());
       HOGARES = await Dt.hogar.mios().catch(() => HOGARES);
       if (S.necesitaBienvenida) { await decidirInicioNuevo(); return; }
       arrancar(); $('offline').style.display = 'none';
@@ -960,37 +1095,131 @@ function arrancar() {
   pintarTodo();
 }
 
+const PINTAR = { inicio: () => pintarInicio(), movs: () => pintarMovs(), pend: () => pintarPend(), add: () => pintarFormulario(), cuentas: () => pintarCuentas(),
+  hist: () => pintarHist(), metas: () => pintarMetas(), comp: () => pintarComp(), subs: () => pintarSubs(), plan: () => pintarPlan() };
+const sucias = new Set();
+let firmaS = '', idlePend = false;
+function pintarVista(v) { sucias.delete(v); try { PINTAR[v](); } catch (e) { console.error('pintar ' + v, e); } }
 function pintarTodo() {
   if (!S) return;
+  // Si lo que llega del servidor es igual a lo que ya se ve, no se repinta nada
+  const firma = JSON.stringify(S);
+  if (firma === firmaS) return;
+  firmaS = firma;
   aplicarConfig();
   refrescarAjustes();
-  pintarInicio(); pintarMovs(); pintarPend(); pintarFormulario(); pintarCuentas(); pintarHist();
-  pintarMetas(); pintarComp(); pintarSubs();
+  Object.keys(PINTAR).forEach((k) => sucias.add(k));
+  if (PINTAR[vistaActual]) pintarVista(vistaActual);
+  if (vistaActual !== 'inicio') pintarVista('inicio'); // Inicio lleva los avisos y la insignia
   pintarMenuCasas(); pintarPrimeros();
   if (vistaActual === 'casa' && !soloInvitado) pintarCasa();
   if (vistaActual === 'cats' && (!CE || !hayCambios())) pintarCatsPres(true);
   if (vistaActual === 'hogar' && !hogarEditando) pintarHogar();
   if (vistaActual === 'ajustes') pintarAjustes();
+  if (!idlePend) {
+    idlePend = true;
+    (window.requestIdleCallback || ((f) => setTimeout(f, 30)))(() => { idlePend = false; [...sucias].forEach(pintarVista); });
+  }
 }
 
 /* ───────── INICIO ───────── */
+const ROL_COLOR = { inversion: ['#2B3040', '#1A1D26', '#C9CED8'], emergencia: ['#3A2F5E', '#211B38', '#CFC4FF'], ahorro: ['#1E3A38', '#13262A', '#BFE9E2'], dia_a_dia: ['#3A2E1E', '#241C12', '#F5D9B0'] };
+const ROL_NOMBRE = { inversion: 'inversión', emergencia: 'emergencia', ahorro: 'ahorro', dia_a_dia: 'día a día' };
+const eurCorto = (n) => { const v = Math.round((Number(n) || 0) * 100) / 100, d = Number.isInteger(v) || Math.abs(v) >= 1000 ? 0 : 2;
+  return v.toLocaleString('es-ES', { maximumFractionDigits: d, minimumFractionDigits: d, useGrouping: 'always' }) + ' €'; };
+function pintarWallet() {
+  const l = (S.cuentasDetalle || []).slice();
+  if (!l.length) { $('wallet').style.height = '0'; $('wallet').innerHTML = ''; return; }
+  // Delante, la cuenta del día a día con más saldo; detrás, el resto
+  const diario = l.filter((a) => a.rol === 'dia_a_dia').sort((a, b) => b.saldo - a.saldo);
+  const frente = diario[0] || l[0];
+  const atras_ = l.filter((a) => a !== frente).sort((a, b) => (a.rol === 'dia_a_dia') - (b.rol === 'dia_a_dia') || b.saldo - a.saldo).slice(0, 4);
+  const paso = 30, alto = 118;
+  const html = atras_.map((a, i) => { const c = ROL_COLOR[a.rol] || ROL_COLOR.inversion;
+    return `<div class="wcard" style="top:${i * paso}px;background:linear-gradient(135deg,${c[0]},${c[1]});color:${c[2]}"><div class="wt"><span>${esc(a.nombre)} · ${ROL_NOMBRE[a.rol] || ''}</span><span class="num">${eurCorto(a.saldo)}</span></div></div>`; }).join('')
+    + `<div class="wcard front" style="top:${atras_.length * paso}px"><div class="wt"><span>${esc(frente.nombre)} · ${ROL_NOMBRE[frente.rol] || ''}</span><span>${atras_.length + 1} cuentas ›</span></div><div><div class="ws">Saldo</div><div class="wv num">${eur(frente.saldo)}</div></div></div>`;
+  $('wallet').style.height = (atras_.length * paso + alto) + 'px';
+  $('wallet').innerHTML = html;
+}
+const tqNum = (n) => { const neg = n < -0.004, v = Math.abs(n); const [e, d] = v.toFixed(2).split('.');
+  return `<span class="${neg ? 'neg' : ''}">${neg ? '−' : ''}${Number(e).toLocaleString('es-ES', { useGrouping: 'always' })}<small>,${d} €</small></span>`; };
 function pintarInicio() {
-  const r = S.resumen;
-  $('cicloNombre').textContent = mayus(r.ciclo);
-  $('cicloFechas').textContent = `${r.inicio} – ${r.fin}`;
-  $('neto').textContent = signoEur(r.neto); $('neto').className = 'big num ' + clsSigno(r.neto);
-  $('kIng').textContent = eur(r.ingresos); $('kGas').textContent = eur(r.gastos); $('kAho').textContent = eur(r.ahorro);
-  const restante = r.categorias.filter((c) => c.tipo === 'Gasto').reduce((s, c) => s + Math.max(0, c.plan - c.real), 0);
-  $('kRes').textContent = eur(restante);
+  const r = S.resumen, q = S.teQueda, h = new Date().getHours();
+  const nombre = (S.config && S.config.nombre) || '';
+  $('saludo').textContent = (h < 6 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches') + (nombre ? ',' : '');
+  $('saludoNombre').textContent = nombre || mayus(r.ciclo);
+  $('avatar').textContent = (nombre || (S.config && S.config.email) || '·').trim().charAt(0).toUpperCase();
+  pintarWallet();
+  if (q) {
+    $('tqTotal').innerHTML = tqNum(q.total);
+    const ing = q.ingresosLista.length === 1 ? sinEmoji(q.ingresosLista[0].cat) : 'Ingresos';
+    const extra = q.pasado + q.fueraPlan.total;
+    $('tqLinea').textContent = `${ing} ${eurCorto(q.ingresos)} − plan del mes ${eurCorto(q.planTotal)}` + (extra > 0.004 ? ` − ${eurCorto(extra)} fuera del plan` : '');
+    $('tqVar').innerHTML = q.variables.plan > 0 ? `Y en tus categorías variables aún quedan <b style="color:var(--tx)">${eur(q.quedanVariables)}</b>` : `Mes de ${esc(r.ciclo.replace(/\s\d{4}$/, ''))} · hasta el ${esc(r.fin.slice(0, 5))}`;
+  }
+  // Con la otra persona del hogar (o el plan del mes si vives solo)
+  const p0 = S.compartidos && S.compartidos.gente && S.compartidos.gente[0];
+  if (p0) {
+    $('mcHogarT').textContent = 'Con ' + p0.nombre;
+    $('mcHogarV').textContent = Math.abs(p0.saldo) < 0.01 ? 'En paz' : p0.saldo > 0 ? `Te debe ${eurCorto(p0.saldo)}` : `Le debes ${eurCorto(-p0.saldo)}`;
+    $('mcHogarV').className = 'mc-v num ' + (p0.saldo > 0.004 ? 'pos' : p0.saldo < -0.004 ? 'neg' : '');
+    $('mcHogar').onclick = () => ir('comp');
+  } else if (q) {
+    $('mcHogarT').textContent = 'Plan del mes'; $('mcHogarV').textContent = eurCorto(q.planTotal); $('mcHogarV').className = 'mc-v num';
+    $('mcHogar').onclick = () => ir('plan');
+  }
+  $('mcPatr').textContent = eurCorto(S.inversiones.patrimonio);
+  // Próximos cargos (lo previsto de aquí al final del ciclo)
+  const px = S.proximos || [];
+  $('proxWrap').style.display = px.length ? '' : 'none';
+  $('proximos').innerHTML = px.map((m) => { const entra = m.tipo === 'Ingreso' || m.tipo === 'Reintegro';
+    return `<div class="fila"><div class="ico">${icono(m.cat, m.tipo)}</div><div class="n"><div>${esc(m.conc)}</div><div class="sub">${esc(mayus(fechaLarga(m.fecha)))} · ${esc(m.cuenta || '')}</div></div><div class="a num ${entra ? 'pos' : ''}">${entra ? '+' : m.tipo === 'Gasto' ? '−' : ''}${eur(m.imp)}${m.tipo === 'Gasto' && Math.abs(m.parte - m.imp) > 0.005 ? `<div class="sub" style="font-weight:400">tu parte ${eur(m.parte)}</div>` : ''}</div></div>`; }).join('');
   const n = S.pendientes.length;
   $('bannerPend').style.display = n ? 'flex' : 'none';
   $('bannerN').textContent = n === 1 ? '1 movimiento' : `${n} movimientos`;
-  ['badge', 'menuBadge'].forEach((id) => { $(id).style.display = n ? 'inline-block' : 'none'; $(id).textContent = n; });
+  $('movPend').style.display = n ? 'flex' : 'none'; $('movPendN').textContent = $('bannerN').textContent;
+  $('badge').style.display = n ? 'inline-block' : 'none'; $('badge').textContent = n;
   $('cierreTxt').textContent = `Este ciclo se archiva automáticamente el ${r.cierre}`;
-  pintarFlujo(); pintarGrafica(); pintarStack(); pintarCats();
+  pintarAvisos(agregados(), q ? q.quedanVariables : 0); pintarGrafica(); pintarStack(); pintarCats();
   const rec = movsOrdenados().slice(0, 8);
   $('recientes').innerHTML = rec.length ? rec.map(movHtml).join('') : '<div class="empty">Aún no hay movimientos</div>';
   enlazarMovs($('recientes'));
+}
+/* «Ver cálculo»: de dónde sale el número, línea a línea (todo viene de calculo.js) */
+function verCalculo() {
+  const q = S.teQueda; if (!q) return;
+  const fila = (cat, t, sub, imp, cls, tipo) => `<div class="fila"><div class="ico">${icono(cat, tipo)}</div><div class="n"><div>${esc(t)}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="a num ${cls || ''}">${imp}</div></div>`;
+  const menos = (v) => (v > 0.004 ? '−' : '') + eur(v);
+  const estado = (l) => l.plan > 0 && l.hecho >= l.plan - 0.005 && l.previsto < 0.005 ? 'Pagado ✓'
+    : l.hecho < 0.005 ? 'Aún no ha llegado' + (l.previsto > 0.004 ? ` · previsto ${eur(l.previsto)}` : '')
+    : `Llevas ${eur(l.gastado)} de ${eur(l.plan)}` + (l.previsto > 0.004 ? ` · ${eur(l.previsto)} aún previsto` : '');
+  let h = `<div class="card" style="text-align:center"><div class="sub">Libre para gastar</div><div class="tq-n num">${tqNum(q.total)}</div></div>`;
+  h += '<div class="hd">Ingresos del ciclo</div>' + (q.ingresosLista.length ? q.ingresosLista.map((x) => fila(x.cat, sinEmoji(x.cat), '', '+' + eur(x.imp), 'pos', 'Ingreso')).join('') : fila('', 'Aún no has cobrado', 'Cuando anotes la nómina aparecerá aquí', eur(0), '', 'Ingreso'));
+  if (q.ingresosPrevistos > 0.004) h += `<div class="sub" style="margin:4px 2px">De ellos, ${eur(q.ingresosPrevistos)} aún previstos.</div>`;
+  if (q.fijos.lineas.length) h += '<div class="hd">Fijos · cuentan aunque no estén pagados</div>' + q.fijos.lineas.map((l) => fila(l.cat, sinEmoji(l.cat), estado(l), menos(l.plan))).join('');
+  if (q.ahorro.lineas.length) h += '<div class="hd">Ahorro</div>' + q.ahorro.lineas.map((l) => fila(l.cat, sinEmoji(l.cat), l.gastado > 0.004 ? `Apartado ${eur(l.gastado)} de ${eur(l.plan)}` : 'Aún sin apartar', menos(l.plan))).join('');
+  if (q.variables.lineas.length) h += '<div class="hd">Variables · lo presupuestado</div>' + q.variables.lineas.map((l) => fila(l.cat, sinEmoji(l.cat), `Llevas gastado ${eur(l.gastado)} de ${eur(l.plan)}`, menos(l.plan))).join('');
+  const pas = q.fijos.lineas.concat(q.variables.lineas).filter((l) => l.pasado > 0.004);
+  h += '<div class="hd">Pasado del plan</div>' + (pas.length || q.ahorro.pasado > 0.004
+    ? pas.map((l) => fila(l.cat, sinEmoji(l.cat), `${eur(l.gastado)} de ${eur(l.plan)}`, menos(l.pasado), 'neg')).join('') + (q.ahorro.pasado > 0.004 ? fila('ahorro', 'Ahorro de más', `${eur(q.ahorro.gastado)} de ${eur(q.ahorro.plan)}`, menos(q.ahorro.pasado), 'neg') : '')
+    : fila('', 'Nada', 'Si te pasas en una categoría, se resta aquí', eur(0)));
+  if (q.fueraPlan.lineas.length) h += '<div class="hd">Fuera del plan</div>' + q.fueraPlan.lineas.map((l) => fila(l.cat, sinEmoji(l.cat), 'Esta categoría no tiene importe en tu plan', menos(l.gastado), 'neg')).join('');
+  h += `<div class="tq-total"><span>Te queda</span><span class="num ${q.total < 0 ? 'neg' : 'pos'}">${q.total < 0 ? '−' : ''}${eur(Math.abs(q.total))}</span></div>`;
+  h += '<div class="sub" style="margin-top:10px">En lo compartido cuenta solo tu parte. Los saldos de las cuentas usan el importe real.</div>';
+  abrirHoja('de dónde sale', 'Te queda para gastar', h);
+}
+/* PLAN */
+function pintarPlan() {
+  const r = S.resumen, q = S.teQueda; if (!q) return;
+  $('planTitulo').textContent = 'Plan de ' + r.ciclo.replace(/\s\d{4}$/, '');
+  $('planFechas').textContent = `${r.inicio} – ${r.fin}`;
+  $('planTq').innerHTML = tqNum(q.total);
+  $('planTqLinea').textContent = `Ingresos ${eurCorto(q.ingresos)} − plan ${eurCorto(q.planTotal)}` + (q.pasado + q.fueraPlan.total > 0.004 ? ` − ${eurCorto(q.pasado + q.fueraPlan.total)} fuera del plan` : '');
+  const linea = (l) => { const pct = l.plan > 0 ? Math.min(100, l.gastado / l.plan * 100) : 100, over = l.pasado > 0.004;
+    return `<div class="fila"><div class="ico">${icono(l.cat)}</div><div class="n"><div class="sp"><span>${esc(sinEmoji(l.cat))}</span><span class="sub num ${over ? 'neg' : ''}">${eur(l.gastado)} / ${eur(l.plan)}</span></div><div class="bar"><i style="width:${pct}%" class="${over ? 'over' : pct >= 85 && pct < 100 ? 'warn' : ''}"></i></div></div></div>`; };
+  const grupo = (t, g, txt) => g.lineas.length ? `<div class="grp"><div class="sp"><b>${t}</b><span class="sub num">${eur(g.gastado)} de ${eur(g.plan)}</span></div><div class="sub">${txt}</div>${g.lineas.map(linea).join('')}</div>` : '';
+  $('planGrupos').innerHTML = grupo('Fijos', q.fijos, 'Cuentan enteros aunque aún no estén pagados') + grupo('Variables', q.variables, `Aún quedan ${eur(q.quedanVariables)}`) + grupo('Ahorro', q.ahorro, 'Lo que apartas cada mes')
+    + (q.fueraPlan.lineas.length ? `<div class="grp"><div class="sp"><b>Fuera del plan</b><span class="sub num neg">−${eur(q.fueraPlan.total)}</span></div>${q.fueraPlan.lineas.map((l) => `<div class="fila"><div class="ico">${icono(l.cat)}</div><div class="n"><div>${esc(sinEmoji(l.cat))}</div><div class="sub">Sin importe en tu plan: ponle uno en Categorías</div></div><div class="a num">${eur(l.gastado)}</div></div>`).join('')}</div>` : '');
 }
 function diasEntre(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
 function sumarDia(ymd, n) { const d = new Date(ymd + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
@@ -1033,7 +1262,7 @@ function catHtml(c) {
   const over = c.real > c.plan + 0.005, completo = !over && c.plan > 0 && Math.abs(c.plan - c.real) < 0.005;
   const warn = !over && !completo && pct >= 85, resto = c.plan - c.real;
   const pie = over ? `<span class="chip neg">Te has pasado ${eur(-resto)}</span>` : completo ? '<span class="chip blue">Completado</span>' : 'Quedan ' + eur(resto);
-  return `<div class="cat"><div class="top"><span>${esc(c.cat)}</span><span class="amt num"><b>${eur(c.real)}</b> / ${eur(c.plan)}</span></div>
+  return `<div class="cat"><div class="top"><span>${esc(sinEmoji(c.cat))}</span><span class="amt num"><b>${eur(c.real)}</b> / ${eur(c.plan)}</span></div>
     <div class="bar"><i style="width:${pct}%" class="${over ? 'over' : warn ? 'warn' : ''}"></i></div><div class="left">${pie}</div></div>`;
 }
 function pintarCats() {
@@ -1236,7 +1465,7 @@ function pintarFormulario() {
   $('segTipo').querySelectorAll('button').forEach((b) => b.onclick = () => { tipo = b.dataset.v; if (SUG[tipo]) cat = SUG[tipo]; pintarFormulario(); });
   $('segEstado').innerHTML = ['Confirmado', 'Previsto', 'Por confirmar'].filter((e) => d.estados.includes(e)).map((e) => `<button class="${e === estado ? 'on' : ''}" data-v="${esc(e)}">${esc(e)}</button>`).join('');
   $('segEstado').querySelectorAll('button').forEach((b) => b.onclick = () => { estado = b.dataset.v; pintarFormulario(); });
-  $('cats-add').innerHTML = d.categorias.map((c) => `<button class="cchip ${c === cat ? 'on' : ''}" data-v="${esc(c)}">${esc(c)}</button>`).join('');
+  $('cats-add').innerHTML = d.categorias.map((c) => `<button class="cchip ${c === cat ? 'on' : ''}" data-v="${esc(c)}">${icono(c)} ${esc(sinEmoji(c))}</button>`).join('');
   $('cats-add').querySelectorAll('.cchip').forEach((b) => b.onclick = () => { cat = b.dataset.v; catManual = true; $('autoHint').style.display = 'none'; pintarFormulario(); });
   pintarRapidos(); pintarQuien();
   calcParte();
@@ -1259,8 +1488,17 @@ $('guardar').onclick = async () => {
   const datos = { fecha: $('fecha').value, tipo, cat, conc: $('conc').value.trim() || sinEmoji(cat), imp,
     cuenta: otro ? (S.datos.cuentas.includes('Otra') ? 'Otra' : 'Sin indicar') : $('cuenta').value,
     hacia: conHacia(tipo) ? $('hacia').value : '', estado, notas: (otro ? 'Pagó: ' + quienPago + '. ' : '') + $('notas').value };
+  const antes = { imp: $('imp').value, conc: $('conc').value, notas: $('notas').value };
+  const n0 = cambiosLocales;
+  const pr = apiPost('agregarMovimiento', datos);
+  if (cambiosLocales > n0) { // ya se ve en la app: vuelve a Inicio mientras se guarda
+    $('imp').value = ''; $('conc').value = ''; $('notas').value = ''; catManual = false; quienPago = 'yo'; $('autoHint').style.display = 'none'; ir('inicio');
+    toast('✓ Guardado');
+    pr.catch((e) => { toast('No se ha guardado: ' + e.message, true); ir('add'); $('imp').value = antes.imp; $('conc').value = antes.conc; $('notas').value = antes.notas; });
+    return;
+  }
   await conBoton($('guardar'), 'Guardando…', async () => {
-    toast('✓ ' + await apiPost('agregarMovimiento', datos));
+    toast('✓ ' + await pr);
     $('imp').value = ''; $('conc').value = ''; $('notas').value = ''; catManual = false; quienPago = 'yo'; $('autoHint').style.display = 'none'; ir('inicio');
   });
 };
@@ -1597,43 +1835,6 @@ function agregados() {
 const baseNomina = (g) => { const a = ajustes(); return a.base > 0 ? a.base : g.ingTot; };
 const pctTxt = (v, base) => base > 0 ? Math.round(v / base * 100) + '%' : '–';
 
-/* Gráfica de Inicio: lo que entra frente a lo que sale (fijos, variables, ahorro) */
-function pintarFlujo() {
-  const g = agregados(), a = ajustes();
-  const max = Math.max(g.ingTot, g.compTot, 1);
-  const seg = (v, col, tip, prev) => v > 0.004 ? `<i class="${prev ? 'prev' : ''}" style="flex:${v} 1 0;background-color:${col}" data-tip="${esc(tip)}"></i>` : '';
-  const fila = (segs, tot) => `<div style="display:flex;gap:2px;height:100%;width:${(tot / max * 100).toFixed(2)}%">${segs}</div>`;
-  $('fEntra').innerHTML = fila(seg(g.ing.c, 'var(--pos)', `Ingresos confirmados: ${eur(g.ing.c)}`) + seg(g.ing.p, 'var(--pos)', `Ingresos previstos: ${eur(g.ing.p)}`, true), g.ingTot);
-  let sale = '';
-  GRUPOS.forEach((x) => { sale += seg(g[x.k].c, x.col, `${x.n}: ${eur(g[x.k].c)} ya hecho`); });
-  GRUPOS.forEach((x) => { sale += seg(g[x.k].pend, x.col, `${x.n}: faltan ${eur(g[x.k].pend)} de lo que tienes planificado`, true); });
-  $('fSale').innerHTML = fila(sale, g.compTot);
-  document.querySelectorAll('#fEntra i, #fSale i').forEach((el) => el.onclick = () => { $('fTip').textContent = el.dataset.tip; });
-  const libre = Math.round((g.ingTot - g.compTot) * 100) / 100;
-  $('fLibreLbl').textContent = libre >= 0 ? 'Te queda libre (tras todo tu plan)' : 'Te falta para cubrir tu plan';
-  $('fLibre').textContent = eur(Math.abs(libre)); $('fLibre').className = 'num ' + (libre >= 0 ? 'pos' : 'neg');
-  const ahoT = g.aho.comp, tasa = g.ingTot > 0 ? Math.round(ahoT / g.ingTot * 100) : 0;
-  $('fTasa').innerHTML = `${tasa}%<div class="sub" style="font-weight:400;font-size:12px">meta ${a.pct.ahorro}%</div>`;
-  $('fTasa').className = 'num ' + (tasa >= a.pct.ahorro ? 'pos' : '');
-  const dr = (col, n, c, p, falta) => `<div class="dr"><span class="dot" style="background:${col}"></span><span class="dn">${n}${p > 0.004 ? `<div class="sub" style="font-size:12px">${eur(c)} hecho · ${eur(p)} ${falta || 'previsto'}</div>` : ''}</span><b class="num">${eur(c + p)}</b><span class="dp num">${pctTxt(c + p, g.ingTot)}</span></div>`;
-  $('fDist').innerHTML = dr('var(--pos)', 'Ingresos', g.ing.c, g.ing.p) + GRUPOS.map((x) => dr(x.col, x.n, g[x.k].c, g[x.k].pend, 'por llegar según tu plan')).join('') +
-    `<div class="dr"><span class="dot" style="background:var(--c-libre);border:1px solid var(--line)"></span><span class="dn">${libre >= 0 ? 'Libre' : 'Déficit'}</span><b class="num ${libre >= 0 ? 'pos' : 'neg'}">${signoEur(libre)}</b><span class="dp num">${pctTxt(Math.abs(libre), g.ingTot)}</span></div>`;
-
-  // Cuánto puedes gastar al día y cómo acabarás el ciclo
-  const s = S.serie, hoy = hoyLocal(), total = diasEntre(s.inicio, s.fin) + 1;
-  const quedan = Math.max(1, diasEntre(hoy, s.fin) + 1), pasados = Math.max(1, Math.min(total, diasEntre(s.inicio, hoy) + 1));
-  const restVar = g.var.plan - g.var.c - g.var.p;
-  $('pDia').textContent = eur(Math.max(0, restVar) / quedan); $('pDia').className = 'num ' + (restVar < 0 ? 'neg' : '');
-  $('pDiaSub').textContent = restVar >= 0 ? `${eur(restVar)} de variables · ${quedan} ${quedan === 1 ? 'día' : 'días'}` : `Te has pasado ${eur(-restVar)} en variables`;
-  // Mezcla el ritmo real con el plan: al principio del ciclo pesa más el plan, al final el ritmo
-  const w = pasados / total, ritmo = g.var.c / pasados * total;
-  const varProy = Math.max(g.var.c + g.var.p, w * ritmo + (1 - w) * Math.max(g.var.plan, g.var.c));
-  const netoProy = g.ingTot - g.fijo.comp - Math.max(varProy, g.var.comp) - ahoT;
-  $('pProy').textContent = signoEur(netoProy); $('pProy').className = 'num ' + clsSigno(netoProy);
-  $('pProySub').textContent = 'según tu ritmo y tu plan';
-  pintarAvisos(g, restVar);
-}
-
 function pintarAvisos(g, restVar) {
   const a = ajustes(), hoy = hoyLocal(), av = [];
   const icono = { neg: '!', warn: '!', pos: '✓' };
@@ -1816,7 +2017,7 @@ $('conc').addEventListener('input', () => {
   if (!s) { el.style.display = 'none'; return; }
   if (s.tipo && s.tipo !== tipo) {
     el.style.display = 'block';
-    el.innerHTML = `¿Es un ${esc((TIPO_CORTO[s.tipo] || s.tipo).toLowerCase())} de ${esc(s.cat)}? <button class="linkbtn" id="autoCambiar">Cambiar</button>`;
+    el.innerHTML = `¿Es un ${esc((TIPO_CORTO[s.tipo] || s.tipo).toLowerCase())} de ${esc(sinEmoji(s.cat))}? <button class="linkbtn" id="autoCambiar">Cambiar</button>`;
     $('autoCambiar').onclick = () => { tipo = s.tipo; cat = s.cat; catManual = true; if (s.cuenta && S.datos.cuentas.includes(s.cuenta)) $('cuenta').value = s.cuenta; pintarFormulario(); el.style.display = 'none'; };
     return;
   }
@@ -1873,7 +2074,7 @@ function pintarComp() {
     const linea = pagado
       ? `<span class="pos">✓ ${esc(otro)} ya te pasó ${eur(x.aportado)}</span> · ${x.fondoRestante >= 0 ? `quedan ${eur(x.fondoRestante)} del fondo común` : `<span class="neg">${eur(-x.fondoRestante)} por encima del fondo</span>`}`
       : `<span class="neg">${esc(otro)} aún no te ha pasado su parte</span>${x.previstoAport > 0.005 ? ` · previsto ${eur(x.previstoAport)}` : ''} · cada gasto se divide`;
-    return `<div class="cat"><div class="top"><span>${esc(x.cat)}</span><span class="amt num"><b>${eur(x.total)}</b> / ${eur(x.plan)}</span></div>
+    return `<div class="cat"><div class="top"><span>${esc(sinEmoji(x.cat))}</span><span class="amt num"><b>${eur(x.total)}</b> / ${eur(x.plan)}</span></div>
       <div class="bar"><i style="width:${f}%" class="${over ? 'over' : f >= 85 ? 'warn' : ''}"></i></div>
       <div class="left">${linea}</div>
       <div class="left">Tu parte ${eur(x.tuParte)}${x.pagadoOtros ? ` · pagado por otros ${eur(x.pagadoOtros)}` : ''}</div>
@@ -2257,7 +2458,7 @@ function mostrarCasaSola(owner) {
 }
 function abrirCasa(owner) { casaOwner = owner; ir('casa'); }
 $('csUsarApp').onclick = () => { ls.set('mp2-solo-hogar', 'no'); soloInvitado = false; $('v-casa').classList.remove('on'); mostrarBienvenida(); };
-$('csSalirSesion').onclick = () => sb.auth.signOut();
+$('csSalirSesion').onclick = () => { IDB.borrar(); sb.auth.signOut(); };
 function pintarMenuCasas() {
   $('menuCasas').innerHTML = HOGARES.map((h, i) => `<div class="menu-item" data-casa="${i}"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><circle cx="12" cy="14" r="2"/></svg></div>
     <div class="mi-t">Hogar de ${esc(h.de)}<div class="mi-s">Lo que compartes como ${esc(h.como)}</div></div><span class="arrow">›</span></div>`).join('');
@@ -2283,7 +2484,7 @@ async function pintarCasa() {
   const cats = v.comp.cats.map((x) => {
     const f = x.plan > 0 ? Math.min(100, x.total / x.plan * 100) : (x.total > 0 ? 100 : 0), over = x.plan > 0 && x.total > x.plan + 0.005;
     const ap = (p.porCat[x.cat] || {}).aportado || 0, prev = (p.porCat[x.cat] || {}).previsto || 0;
-    return `<div class="cat"><div class="top"><span>${esc(x.cat)}</span><span class="amt num"><b>${eur(x.total)}</b> / ${eur(x.plan)}</span></div>
+    return `<div class="cat"><div class="top"><span>${esc(sinEmoji(x.cat))}</span><span class="amt num"><b>${eur(x.total)}</b> / ${eur(x.plan)}</span></div>
       <div class="bar"><i style="width:${f}%" class="${over ? 'over' : f >= 85 ? 'warn' : ''}"></i></div>
       <div class="left">${ap > 0.005 ? `<span class="pos">✓ Has pasado ${eur(ap)}</span>` : prev > 0.005 ? `Has avisado de ${eur(prev)} · pendiente de confirmar` : 'Aún no has pasado tu parte · cada gasto se divide'}</div></div>`;
   }).join('') || '<div class="empty">No hay categorías compartidas.</div>';
@@ -2307,7 +2508,7 @@ async function pintarCasa() {
     try { await Dt.hogar.salir(owner); } catch (e) { toast(e.message, true); return; }
     HOGARES = await Dt.hogar.mios().catch(() => []); CASA = null; casaOwner = null; pintarMenuCasas();
     toast('Has salido del hogar');
-    if (soloInvitado) { soloInvitado = false; mostrarBienvenida(); } else ir('menu');
+    if (soloInvitado) { soloInvitado = false; mostrarBienvenida(); } else ir('ajustes');
   };
 }
 function anotarEnCasa(tipoCasa, sugerido) {
@@ -2470,9 +2671,9 @@ function dibujarCatsPres() {
         const aviso = comp && c.totalHogar != null && !c.ligadaHogar && Math.abs(c.totalHogar - c.plan * n) > 0.5
           ? `<div class="hint" style="margin:8px 0 0">En Gastos compartidos el total es ${eur(c.totalHogar)}. <button class="linkbtn" data-hogar="${i}">Usar ${eur(c.totalHogar)}</button></div>` : '';
         return `<div class="cmp">
-          <div class="top"><span>${esc(c.cat)} <span class="tag" id="ctT-${i}" style="display:none">cambiado</span></span><span class="sub num">real ${eur(c.real)}</span></div>
+          <div class="top"><span>${esc(sinEmoji(c.cat))} <span class="tag" id="ctT-${i}" style="display:none">cambiado</span></span><span class="sub num">real ${eur(c.real)}</span></div>
           <div class="row" style="align-items:center;margin-top:8px;gap:8px">
-            <input type="text" inputmode="decimal" data-plan="${i}" value="${aTexto(comp ? c.plan * n : c.plan)}" style="padding:9px 10px;font-size:15px;max-width:120px;text-align:right" aria-label="Importe de ${esc(c.cat)}">
+            <input type="text" inputmode="decimal" data-plan="${i}" value="${aTexto(comp ? c.plan * n : c.plan)}" style="padding:9px 10px;font-size:15px;max-width:120px;text-align:right" aria-label="Importe de ${esc(sinEmoji(c.cat))}">
             <div class="seg" style="flex:1;padding:2px">${GKS.map((x) => `<button data-g="${i}" data-v="${x}" class="${x === c.grupo ? 'on' : ''}" style="padding:6px 4px;font-size:12px">${x === 'fijo' ? 'Fijo' : x === 'variable' ? 'Variable' : 'Ahorro'}</button>`).join('')}</div>
           </div>
           <div class="left" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -2550,7 +2751,7 @@ $('ctNueva').onclick = () => {
 /* ═════════════════════════ v2: configuración desde la app ═════════════════════════ */
 
 /* Tarjetas de Inicio y botones rápidos que se pueden elegir */
-const TARJETAS = [['flujo', 'Ingresos y gastos del ciclo'], ['prevision', 'Gasto al día y previsión'], ['avisos', 'Avisos'], ['grafica', 'Gráfica del gasto'],
+const TARJETAS = [['avisos', 'Avisos'], ['grafica', 'Gráfica del gasto'],
   ['stack', 'En qué se va'], ['categorias', 'Presupuesto por categoría'], ['recientes', 'Últimos movimientos']];
 const SVG = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
 const ACCIONES = {
@@ -2950,7 +3151,7 @@ $('wzSig').onclick = async () => {
       categorias: cats.map((c) => ({ on: c.on, nombre: c.nombre, grupo: c.grupo, rol: c.rol, compartida: c.compartida, plan: c.plan ? num(c.plan) : 0 })),
     };
     S = await Dt.completarBienvenida(datos);
-    ls.set(cacheKey(), JSON.stringify(S));
+    guardarLocal();
     W = null; wPaso = 0;
     A = null; arrancar(); toast('✓ ¡Lista! Mira «Primeros pasos» en Inicio');
   });
@@ -3102,7 +3303,7 @@ function editarPersona(m) {
 }
 async function cerrarSesion() {
   if (!confirm('¿Cerrar sesión en este dispositivo?')) return;
-  const ck = cacheKey(); ls.del(ck); ls.del(ajKey()); ls.del('mp2-hora');
+  const ck = cacheKey(); ls.del(ck); ls.del(ajKey()); ls.del('mp2-hora'); IDB.borrar();
   W = null; wPaso = 0;
   await sb.auth.signOut();
   mostrarAuth('Has cerrado sesión.');
@@ -3121,7 +3322,7 @@ $('ajBorrarTodo').onclick = async () => {
   if (t === null) return;
   if (t.trim().toUpperCase() !== 'BORRAR') { toast('No se ha borrado nada', true); return; }
   await conBoton($('ajBorrarTodo'), 'Borrando…', async () => {
-    await Dt.borrarTodo(); ls.del(cacheKey()); ls.del(ajKey()); A = null; S = null; arrancada = false; W = null;
+    await Dt.borrarTodo(); ls.del(cacheKey()); ls.del(ajKey()); IDB.borrar(); A = null; S = null; arrancada = false; W = null;
     toast('✓ Datos borrados'); $('loading').style.display = 'flex'; cargar();
   });
 };
@@ -3132,7 +3333,7 @@ $('ajEliminar').onclick = async () => {
   await conBoton($('ajEliminar'), 'Eliminando…', async () => {
     const { error } = await sb.functions.invoke('eliminar-cuenta', { method: 'POST' });
     if (error) throw new Error('No se pudo eliminar la cuenta. Inténtalo más tarde.');
-    ls.del(cacheKey()); ls.del(ajKey()); ls.del('mp2-hora');
+    ls.del(cacheKey()); ls.del(ajKey()); ls.del('mp2-hora'); IDB.borrar();
     await sb.auth.signOut();
     mostrarAuth('Tu cuenta y tus datos se han eliminado.');
   });

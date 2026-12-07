@@ -11,7 +11,7 @@
   'use strict';
   // Módulo de cálculo único (calculo.js): en el navegador es window.Calculo, en Node se carga aquí
   Cal = Cal || (typeof Calculo !== 'undefined' ? Calculo : (typeof require === 'function' ? require('./calculo.js') : null));
-  const TABLAS = ['accounts', 'household_members', 'categories', 'movements', 'recurring', 'subscriptions', 'metals', 'category_rules', 'cycle_history'];
+  const TABLAS = ['accounts', 'household_members', 'categories', 'movements', 'recurring', 'subscriptions', 'metals', 'category_rules', 'cycle_history', 'patrimonio_historia'];
   const ESTADOS = ['Previsto', 'Por confirmar', 'Confirmado', 'Anulado'];
   const conHacia = (t) => t === 'Transferencia' || t === 'Ahorro / inversión';
   const red = L.red;
@@ -51,7 +51,7 @@
     uid = ses.user.id;
     const [settings, ...resto] = await Promise.all([
       sb.from('settings').select('*').then(ok),
-      ...TABLAS.map((t) => todas(t, t === 'movements' ? 'creado_en' : t === 'category_rules' ? 'palabra' : t === 'cycle_history' ? 'inicio' : 'id')),
+      ...TABLAS.map((t) => todas(t, t === 'movements' ? 'creado_en' : t === 'category_rules' ? 'palabra' : t === 'cycle_history' ? 'inicio' : t === 'patrimonio_historia' ? 'fecha' : 'id')),
     ]);
     D = { settings: settings[0] || null, email: ses.user.email };
     TABLAS.forEach((t, i) => { D[t] = resto[i]; });
@@ -64,6 +64,7 @@
   /* ───── Índices y movimientos en forma interna ───── */
   const porOrden = (a, b) => (a.orden || 0) - (b.orden || 0) || String(a.nombre).localeCompare(String(b.nombre));
   function indexar() {
+    TABLAS.forEach((t) => { if (!Array.isArray(D[t])) D[t] = []; }); // caché de una versión anterior
     const x = {};
     x.cuentas = D.accounts.filter((a) => !a.archivada).sort(porOrden);
     x.cats = D.categories.filter((c) => !c.archivada).sort(porOrden);
@@ -79,7 +80,7 @@
       imp: Number(f.importe), cuenta: nombre(x.acc, f.account_id), hacia: nombre(x.acc, f.hacia_account_id), estado: f.estado,
       notas: f.notas || '', parte: Number(f.mi_parte), pagadoPor: nombre(x.mem, f.pagado_por), de: nombre(x.mem, f.de_member_id),
       pagoA: nombre(x.mem, f.pago_a_member_id), ajuste: !!f.es_ajuste, origen: f.origen || '', confirmadoEn: f.confirmado_en || '',
-      recurrente: !!f.origen,
+      recurrente: !!f.origen, compartido: f.compartido == null ? null : !!f.compartido,
     }));
     x.saldos = L.saldos(D.accounts.map((a) => ({ nombre: a.nombre, saldoBase: Number(a.saldo_base), fechaBase: a.fecha_base, baseEn: a.base_en })), x.movs);
     x.movs.forEach((m) => {
@@ -107,13 +108,19 @@
   const rolDe = (nombre) => (X.acc.nombre[nombre] || {}).rol || '';
   const patrimonio = () => red(X.cuentas.reduce((s, a) => s + (X.saldos[a.nombre] || 0), 0) + metales().valor);
   const banco = () => red(X.cuentas.filter((a) => a.rol === 'dia_a_dia').reduce((s, a) => s + (X.saldos[a.nombre] || 0), 0));
+  /** Inversiones (tabla metals): metales, ETF, acciones, fondos y cripto. Precio y coste por unidad, en euros. */
   function metales() {
     const activos = D.metals.map((m) => {
       const u = Number(m.unidades), coste = Number(m.coste), precio = Number(m.precio);
-      return { fila: m.id, nombre: m.nombre, unidades: u, coste, precio, invertido: red(u * coste), valor: red(u * precio), ganancia: red(u * precio - u * coste), fecha: m.fecha_precio ? L.dmy(m.fecha_precio) : '' };
+      return { fila: m.id, nombre: m.nombre, tipo: m.tipo || 'metal', ticker: m.ticker || '', onzas: m.onzas == null ? null : Number(m.onzas),
+        cuenta: (X.acc.id[m.account_id] || {}).nombre || '', auto: !!m.auto, moneda: m.moneda || 'EUR',
+        unidades: u, coste, precio, invertido: red(u * coste), valor: red(u * precio), ganancia: red(u * precio - u * coste),
+        fecha: m.fecha_precio ? L.dmy(m.fecha_precio) : '', fechaYmd: m.fecha_precio || '' };
     });
-    const suma = (k) => red(activos.reduce((s, a) => s + a[k], 0));
-    return { activos, valor: D.settings.metales ? suma('valor') : 0, invertido: suma('invertido'), ganancia: suma('ganancia') };
+    const suma = (l, k) => red(l.reduce((s, a) => s + a[k], 0));
+    // Cuentan si las usas: los metales solo con la sección activada (como antes); lo demás siempre
+    const cuentan = activos.filter((a) => a.tipo !== 'metal' || D.settings.metales);
+    return { activos, valor: suma(cuentan, 'valor'), invertido: suma(cuentan, 'invertido'), ganancia: suma(cuentan, 'ganancia') };
   }
 
   function construir() {
@@ -147,13 +154,18 @@
       },
       resumen: res,
       teQueda: Cal ? Cal.teQueda(catsLogica(), X.movs, c) : null,
+      cicloYmd: { inicio: ini, fin },
       proximos: X.movs.filter((m) => L.PENDIENTES.indexOf(m.estado) !== -1 && m.fecha >= hoy() && m.fecha <= fin)
         .sort((a, b) => (a.fecha < b.fecha ? -1 : 1)).slice(0, 6)
         .map((m) => ({ fila: m.id, fecha: m.fecha, tipo: m.tipo, cat: m.cat, conc: m.conc, imp: m.imp, parte: m.parte, cuenta: m.cuenta })),
+      // Recibos y previstos que se apuntaron solos esta semana: Inicio pregunta si el importe ha cambiado
+      apuntadosSolos: X.movs.filter((m) => m.estado === 'Confirmado' && m.fecha >= haceDias(6) && m.fecha <= hoy() && (m.origen || m.notas.indexOf(NOTA_SOLO) !== -1))
+        .sort((a, b) => (a.fecha < b.fecha ? 1 : -1)).map((m) => ({ fila: m.id, fecha: m.fecha, tipo: m.tipo, cat: m.cat, conc: m.conc, imp: m.imp, cuenta: m.cuenta })),
       pendientes: pend.map((m) => ({ fila: m.id, fecha: m.fecha, tipo: m.tipo, cat: m.cat, conc: m.conc, imp: m.imp, cuenta: m.cuenta, estado: m.estado })),
       recientes: [],
       movimientos: X.movs,
-      inversiones: { cuentas, activos: met.activos, totalCuentas, totalMetales: met.valor, totalInvertido: met.invertido, totalGanancia: met.ganancia, patrimonio: red(totalCuentas + met.valor) },
+      inversiones: { cuentas, activos: met.activos, totalCuentas, totalMetales: met.valor, totalInvertido: met.invertido, totalGanancia: met.ganancia, patrimonio: red(totalCuentas + met.valor),
+        historia: D.patrimonio_historia.map((h) => ({ fecha: h.fecha, total: Number(h.total), cuentas: Number(h.cuentas), inversiones: Number(h.inversiones) })) },
       historico: D.cycle_history.map((h) => ({ id: h.id, inicio: h.inicio, mes: h.nombre, ingresos: Number(h.ingresos), gastos: Number(h.gastos), ahorro: Number(h.ahorro),
         margen: Number(h.margen), banco: h.banco == null ? 0 : Number(h.banco), estado: h.estado, patrimonio: h.patrimonio == null ? null : Number(h.patrimonio) })),
       serie: L.serie(X.movs, c, hoy(), res.planGastos),
@@ -162,8 +174,8 @@
       autoCat: { aprendidas: X.reglas, base: L.PALABRAS_CAT, vacias: L.VACIAS },
       compartidos: comp,
       suscripciones: {
-        subs: D.subscriptions.slice().sort((a, b) => String(a.nombre).localeCompare(b.nombre)).map((s) => ({ fila: s.id, nombre: s.nombre, imp: Number(s.importe), dia: s.dia, estado: s.activa ? 'Activa' : 'Cancelada', notas: s.notas, cobrado: cobrado[s.id] || null })),
-        fijos: D.recurring.slice().sort((a, b) => (a.dia || 0) - (b.dia || 0)).map((r) => ({ fila: r.id, activo: r.activo, dia: r.dia, tipo: r.tipo, cat: nombre(X.cat, r.category_id), conc: r.concepto, imp: Number(r.importe), cuenta: nombre(X.acc, r.account_id), hacia: nombre(X.acc, r.hacia_account_id), de: nombre(X.mem, r.de_member_id), hasta: r.hasta || '', notas: r.notas })),
+        subs: D.subscriptions.slice().sort((a, b) => String(a.nombre).localeCompare(b.nombre)).map((s) => ({ fila: s.id, nombre: s.nombre, imp: Number(s.importe), dia: s.dia, estado: s.activa ? 'Activa' : 'Cancelada', notas: s.notas, icono: s.icono || '', cobrado: cobrado[s.id] || null })),
+        fijos: D.recurring.slice().sort((a, b) => (a.dia || 0) - (b.dia || 0)).map((r) => ({ fila: r.id, activo: r.activo, dia: r.dia, tipo: r.tipo, cat: nombre(X.cat, r.category_id), conc: r.concepto, imp: Number(r.importe), cuenta: nombre(X.acc, r.account_id), hacia: nombre(X.acc, r.hacia_account_id), de: nombre(X.mem, r.de_member_id), hasta: r.hasta || '', notas: r.notas, icono: r.icono || '' })),
       },
       categoriasPres: {
         personas: X.h.pesoTotal / X.h.miPeso,
@@ -199,6 +211,9 @@
       if (!de && X.h.otros.length === 1 && X.compartidas.includes(m.cat)) de = X.mem.nombre[X.h.otros[0].nombre];
     }
     const pagoA = tipo === 'Transferencia' ? otro(m.pagoA) : null;
+    // Solo se guarda si este gasto se aparta de lo que dice su categoría
+    const porCat = X.compartidas.includes(m.cat);
+    const compartido = tipo === 'Gasto' && (m.compartido === true || m.compartido === false) && m.compartido !== porCat ? m.compartido : null;
     const ajuste = (tipo === 'Reintegro' || tipo === 'Transferencia') && (!!m.ajuste || /ajuste|saldo de gastos compartidos/i.test(conc + ' ' + notas));
     const cuenta = pagado ? null : (X.acc.nombre[m.cuenta] || null);
     const hacia = conHacia(tipo) ? (X.acc.nombre[m.hacia] || null) : null;
@@ -206,7 +221,7 @@
       fecha: m.fecha, tipo, category_id: (X.cat.nombre[m.cat] || {}).id || null, concepto: conc.slice(0, 120), importe: imp,
       account_id: cuenta ? cuenta.id : null, hacia_account_id: hacia && (!cuenta || hacia.id !== cuenta.id) ? hacia.id : null,
       estado: ESTADOS.includes(m.estado) ? m.estado : 'Confirmado', notas: notas.slice(0, 500),
-      mi_parte: L.miParte({ tipo, cat: m.cat, imp }, X.compartidas, X.h),
+      mi_parte: L.miParte({ tipo, cat: m.cat, imp, compartido }, X.compartidas, X.h), compartido,
       pagado_por: pagado ? pagado.id : null, de_member_id: de ? de.id : null, pago_a_member_id: pagoA ? pagoA.id : null, es_ajuste: ajuste,
     };
   }
@@ -234,6 +249,8 @@
   const movPorId = (id) => { const m = X.movs.find((x) => x.id === id); if (!m) throw new Error('Este movimiento ya no existe. Actualiza la app.'); return m; };
   const cuentaPrincipal = () => { const a = X.cuentas.find((x) => x.rol === 'dia_a_dia') || X.cuentas[0]; return a ? a.nombre : ''; };
 
+  const NOTA_SOLO = 'Apuntado solo el día que tocaba.';
+  const haceDias = (n) => { const d = new Date(hoy() + 'T12:00:00'); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
   /* ───── Al abrir: recurrentes del ciclo y cierre de ciclos terminados ───── */
   async function preparar() {
     if (!D.settings.onboarding_hecho) return false;
@@ -247,8 +264,17 @@
       c, origenes, catSub).filter((m) => m.imp > 0 && m.conc);
     if (nuevos.length) {
       const filas = [];
-      nuevos.forEach((m) => { try { filas.push(Object.assign(aFila(m), { origen: m.origen })); } catch (e) { /* recurrente incompleto: se salta */ } });
+      // Los recibos fijos se apuntan solos: lo que ya ha llegado entra confirmado; lo que falta, previsto
+      nuevos.forEach((m) => { if (m.fecha <= hoy()) m.estado = 'Confirmado'; try { filas.push(Object.assign(aFila(m), { origen: m.origen })); } catch (e) { /* recurrente incompleto: se salta */ } });
       if (await insertarMovs(filas)) cambios = true;
+    }
+    // Lo previsto cuyo día ya ha llegado se da por hecho (sin pendientes). Se puede corregir desde el aviso de Inicio.
+    const vencidos = X.movs.filter((m) => m.estado === 'Previsto' && m.fecha && m.fecha <= hoy());
+    const recIds = vencidos.filter((m) => m.origen).map((m) => m.id);
+    if (recIds.length) { const r = await sb.from('movements').update({ estado: 'Confirmado' }).in('id', recIds).select('id'); if (!r.error && r.data.length) cambios = true; }
+    for (const m of vencidos.filter((x) => !x.origen)) {
+      const r = await sb.from('movements').update({ estado: 'Confirmado', notas: ((m.notas ? m.notas + ' ' : '') + NOTA_SOLO).slice(0, 500) }).eq('id', m.id).select('id');
+      if (!r.error && r.data.length) cambios = true;
     }
     // Ciclos terminados que no están en el histórico
     const primera = X.movs.reduce((min, m) => (m.fecha && (!min || m.fecha < min) ? m.fecha : min), '');
@@ -262,6 +288,18 @@
   }
 
   /* ───── Acciones (mismos nombres que el API v16) ───── */
+  const TIPOS_ACTIVO = ['metal', 'etf', 'accion', 'fondo', 'cripto'];
+  /** Campos extra de una inversión (tipo, símbolo, onzas, bróker, precio automático) que vengan en d. */
+  function datosActivo(d) {
+    const f = {};
+    if (d.tipo !== undefined) { if (!TIPOS_ACTIVO.includes(d.tipo)) throw new Error('Tipo de inversión no válido.'); f.tipo = d.tipo; }
+    if (d.ticker !== undefined) f.ticker = String(d.ticker || '').trim().slice(0, 24) || null;
+    if (d.onzas !== undefined) { const o = Number(d.onzas); f.onzas = o > 0 ? Math.round(o * 10000) / 10000 : null; }
+    if (d.cuentaActivo !== undefined) f.account_id = (X.acc.nombre[d.cuentaActivo] || {}).id || null;
+    if (d.auto !== undefined) f.auto = !!d.auto && !!(f.ticker !== undefined ? f.ticker : true);
+    if (d.moneda !== undefined) f.moneda = d.moneda || null;
+    return f;
+  }
   const A = {
     async agregarMovimiento(m) {
       const f = aFila(m);
@@ -272,15 +310,15 @@
     async editarMovimiento(id, conc, m) {
       const antes = movPorId(id);
       // Quién pagó / de quién es el reintegro no se ven en el formulario: se conservan
-      const f = aFila(Object.assign({ pagadoPor: antes.pagadoPor, de: antes.de, pagoA: antes.pagoA, ajuste: antes.ajuste }, m));
+      const f = aFila(Object.assign({ pagadoPor: antes.pagadoPor, de: antes.de, pagoA: antes.pagoA, ajuste: antes.ajuste, compartido: antes.compartido }, m));
       ok1(await sb.from('movements').update(f).eq('id', id).select('id'));
       await aprender([m]);
       return 'Guardado: ' + f.concepto;
     },
-    async eliminarMovimiento(id) {
-      const m = movPorId(id);
+    async eliminarMovimiento(id, conc) {
+      // Con el cambio al momento el movimiento ya no está en local: se borra por id sin buscarlo
       ok1(await sb.from('movements').delete().eq('id', id).select('id'));
-      return 'Eliminado: ' + m.conc;
+      return 'Eliminado' + (conc ? ': ' + conc : '');
     },
     async confirmarMovimiento(id, conc, fecha, imp) {
       const m = movPorId(id);
@@ -320,33 +358,36 @@
       if (!(uds > 0) || !(precio > 0)) throw new Error('Indica unidades y precio.');
       let nombre;
       if (d.fila) {
-        const a = D.metals.find((x) => x.id === d.fila); if (!a) throw new Error('Metal no encontrado.');
+        const a = D.metals.find((x) => x.id === d.fila); if (!a) throw new Error('Inversión no encontrada.');
         const u0 = Number(a.unidades), u1 = u0 + uds;
         ok1(await sb.from('metals').update({ unidades: u1, coste: red((u0 * Number(a.coste) + uds * precio) / u1) }).eq('id', a.id).select('id'));
         nombre = a.nombre;
       } else {
-        nombre = String(d.nombre || '').trim(); if (!nombre) throw new Error('Escribe el nombre del metal.');
-        ok(await sb.from('metals').insert({ nombre, unidades: uds, coste: precio, precio, fecha_precio: d.fecha || hoy() }).select('id'));
+        nombre = String(d.nombre || '').trim(); if (!nombre) throw new Error('Escribe el nombre.');
+        ok(await sb.from('metals').insert(Object.assign({ nombre, unidades: uds, coste: precio, precio, fecha_precio: d.fecha || hoy() }, datosActivo(d))).select('id'));
       }
-      if (d.registrar) {
+      if (d.pago === 'broker' && d.cuenta) {
+        // Con el efectivo que ya tenías en el bróker: sale de esa cuenta sin contar en el plan del mes
+        await A.agregarMovimiento({ fecha: d.fecha || hoy(), tipo: 'Transferencia', cat: '', conc: 'Compra ' + nombre, imp: red(uds * precio), cuenta: d.cuenta, hacia: '', estado: 'Confirmado', notas: 'Compra de inversión con el efectivo de la cuenta.' });
+      } else if (d.registrar || d.pago === 'ahorro') {
         const catAho = (X.cats.find((k) => k.tipo === 'Ahorro / inversión' && /invers|metal/i.test(k.nombre)) || X.cats.find((k) => k.tipo === 'Ahorro / inversión') || {}).nombre || '';
-        await A.agregarMovimiento({ fecha: d.fecha || hoy(), tipo: 'Ahorro / inversión', cat: catAho, conc: 'Compra ' + nombre, imp: red(uds * precio), cuenta: d.cuenta, hacia: '', estado: 'Confirmado', notas: 'Compra de metal.' });
+        await A.agregarMovimiento({ fecha: d.fecha || hoy(), tipo: 'Ahorro / inversión', cat: catAho, conc: 'Compra ' + nombre, imp: red(uds * precio), cuenta: d.cuenta, hacia: '', estado: 'Confirmado', notas: 'Compra de inversión.' });
       }
       return 'Compra guardada: ' + nombre;
     },
     async editarMetal(d) { // corregir lo que tienes: nombre, unidades, coste medio y precio actual
-      const a = D.metals.find((x) => x.id === d.id); if (!a) throw new Error('Metal no encontrado. Pulsa ↻ y vuelve a intentarlo.');
-      const nombre = String(d.nombre || '').trim(); if (!nombre) throw new Error('Escribe el nombre del metal.');
+      const a = D.metals.find((x) => x.id === d.id); if (!a) throw new Error('Inversión no encontrada. Pulsa ↻ y vuelve a intentarlo.');
+      const nombre = String(d.nombre || '').trim(); if (!nombre) throw new Error('Escribe el nombre.');
       const uds = Number(d.unidades), coste = red(Number(d.coste)), precio = red(Number(d.precio));
       if (!(uds > 0)) throw new Error('Las unidades tienen que ser mayores que 0. Para quitarlo del todo, usa «Eliminar» o «Vender».');
       if (!(coste >= 0) || !(precio >= 0)) throw new Error('Revisa el coste y el precio.');
-      const cambios = { nombre, unidades: uds, coste };
+      const cambios = Object.assign({ nombre, unidades: uds, coste }, datosActivo(Object.assign({ tipo: a.tipo }, d)));
       if (Math.abs(precio - Number(a.precio)) > 0.004) { cambios.precio = precio; cambios.fecha_precio = hoy(); }
       ok1(await sb.from('metals').update(cambios).eq('id', a.id).select('id'));
       return 'Guardado: ' + nombre;
     },
     async venderMetal(d) {
-      const a = D.metals.find((x) => x.id === d.id); if (!a) throw new Error('Metal no encontrado. Pulsa ↻ y vuelve a intentarlo.');
+      const a = D.metals.find((x) => x.id === d.id); if (!a) throw new Error('Inversión no encontrada. Pulsa ↻ y vuelve a intentarlo.');
       const tiene = Number(a.unidades), uds = Number(d.unidades), precio = red(Number(d.precio));
       if (!(uds > 0) || uds > tiene + 1e-9) throw new Error('Puedes vender entre 0 y ' + String(tiene).replace('.', ',') + ' uds.');
       if (!(precio > 0)) throw new Error('Indica el precio de venta por unidad.');
@@ -358,12 +399,29 @@
       if (d.registrar && d.cuenta) {
         // Entra en la cuenta sin contar como ingreso del mes (es tu dinero que vuelve de la inversión)
         await A.agregarMovimiento({ fecha: d.fecha || hoy(), tipo: 'Reintegro', cat: '', conc: 'Venta ' + a.nombre, imp: total, cuenta: d.cuenta, estado: 'Confirmado',
-          notas: 'Venta de metal: ' + String(uds).replace('.', ',') + ' uds a ' + fmt(precio) + '. ' + (ganancia >= 0 ? 'Ganancia ' : 'Pérdida ') + fmt(Math.abs(ganancia)) + '.' });
+          notas: 'Venta: ' + String(uds).replace('.', ',') + ' uds a ' + fmt(precio) + '. ' + (ganancia >= 0 ? 'Ganancia ' : 'Pérdida ') + fmt(Math.abs(ganancia)) + '.' });
       }
       return 'Venta guardada: ' + fmt(total) + (ganancia >= 0 ? ' · ganas ' : ' · pierdes ') + fmt(Math.abs(ganancia));
     },
+    /** Precios automáticos: la función «precios» los busca en el mercado y los guarda (solo los marcados como automáticos). */
+    async actualizarPrecios() {
+      if (!D.metals.some((a) => a.auto && a.ticker)) return 'No tienes inversiones con precio automático.';
+      const r = await sb.functions.invoke('precios', { body: { accion: 'actualizar' } });
+      if (r.error) throw new Error('No he podido traer los precios. Inténtalo más tarde.');
+      const n = (r.data && r.data.actualizados) || 0, mal = (r.data && r.data.fallos) || [];
+      return n ? 'Precios al día (' + n + ')' + (mal.length ? ' · sin precio: ' + mal.join(', ') : '') : 'No he encontrado precios nuevos' + (mal.length ? ': ' + mal.join(', ') : '');
+    },
+    /** Foto del patrimonio de hoy (una por día) para la gráfica de evolución. */
+    async guardarFoto() {
+      const met = metales(), cuentas = red(X.cuentas.reduce((t, a) => t + (X.saldos[a.nombre] || 0), 0));
+      const fila = { user_id: uid, fecha: hoy(), total: red(cuentas + met.valor), cuentas, inversiones: met.valor };
+      const ya = D.patrimonio_historia.find((h) => h.fecha === fila.fecha);
+      if (ya && Math.abs(Number(ya.total) - fila.total) < 0.005) return 'Sin cambios';
+      ok(await sb.from('patrimonio_historia').upsert(fila, { onConflict: 'user_id,fecha' }).select('fecha'));
+      return 'Foto guardada';
+    },
     async eliminarMetal(id) {
-      const a = D.metals.find((x) => x.id === id); if (!a) throw new Error('Metal no encontrado.');
+      const a = D.metals.find((x) => x.id === id); if (!a) throw new Error('Inversión no encontrada.');
       ok1(await sb.from('metals').delete().eq('id', a.id).select('id'));
       return 'Eliminado: ' + a.nombre;
     },
@@ -414,6 +472,7 @@
       const imp = red(Number(d.imp)); if (!(imp >= 0)) throw new Error('Precio no válido.');
       const catSub = X.cats.find((k) => /suscrip/i.test(k.nombre));
       const fila = { nombre, importe: imp, dia: Math.max(1, Math.min(31, Math.round(Number(d.dia) || 1))), activa: !!d.activa, notas: d.notas || 'Mensual' };
+      if (d.icono !== undefined) fila.icono = String(d.icono || '').slice(0, 16) || null;
       if (d.fila) ok1(await sb.from('subscriptions').update(fila).eq('id', d.fila).select('id'));
       else ok(await sb.from('subscriptions').insert(Object.assign(fila, { category_id: catSub ? catSub.id : null, account_id: (X.acc.nombre[cuentaPrincipal()] || {}).id || null })).select('id'));
       return (d.fila ? 'Guardada: ' : 'Añadida: ') + nombre;
@@ -425,6 +484,7 @@
         account_id: (X.acc.nombre[d.cuenta] || {}).id || null, hacia_account_id: conHacia(d.tipo) ? ((X.acc.nombre[d.hacia] || {}).id || null) : null,
         de_member_id: d.tipo === 'Reintegro' ? ((X.mem.nombre[d.de] || {}).id || null) : null, hasta: d.hasta || null, notas: d.notas || '',
       };
+      if (d.icono !== undefined) f.icono = String(d.icono || '').slice(0, 16) || null;
       if (!f.concepto) throw new Error('Escribe el concepto.');
       if (!L.TIPOS.includes(f.tipo)) throw new Error('Tipo no válido.');
       if (d.fila) ok1(await sb.from('recurring').update(f).eq('id', d.fila).select('id'));
@@ -534,7 +594,7 @@
     },
     editarMovimiento(id, conc, m) {
       const antes = movPorId(id);
-      const f = aFila(Object.assign({ pagadoPor: antes.pagadoPor, de: antes.de, pagoA: antes.pagoA, ajuste: antes.ajuste }, m));
+      const f = aFila(Object.assign({ pagadoPor: antes.pagadoPor, de: antes.de, pagoA: antes.pagoA, ajuste: antes.ajuste, compartido: antes.compartido }, m));
       cambiarFila(id, (r) => Object.assign(f, { confirmado_en: f.estado === 'Confirmado' && r.estado !== 'Confirmado' ? ahora() : r.confirmado_en }));
     },
     eliminarMovimiento(id) { movPorId(id); D.movements = D.movements.filter((r) => r.id !== id); },
@@ -595,6 +655,18 @@
   const api = {
     sb, L,
     async cargar() { await leer(); if (await preparar()) await leer(); return construir(); },
+    /** Guarda la foto del patrimonio de hoy sin releer todo (se llama tras cargar; si falla, no pasa nada). */
+    async fotoDelDia() {
+      try { const m = await A.guardarFoto(); if (m === 'Foto guardada') D.patrimonio_historia = ok(await sb.from('patrimonio_historia').select('*').order('fecha')); }
+      catch (e) { /* sin conexión: ya se hará otro día */ }
+      return construir();
+    },
+    /** Busca un ETF, acción, fondo o cripto por nombre, ISIN o símbolo (función «precios»). */
+    async buscarValor(q) {
+      const r = await sb.functions.invoke('precios', { body: { accion: 'buscar', q: String(q || '').slice(0, 60) } });
+      if (r.error) throw new Error('No he podido buscar ahora. Escribe el símbolo a mano.');
+      return (r.data && r.data.resultados) || [];
+    },
     /** Solo lectura (para el email): resumen de un ciclo sin generar ni cerrar nada. anterior = el último ciclo terminado. */
     async foto(anterior) {
       await leer();

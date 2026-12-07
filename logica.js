@@ -79,9 +79,15 @@
   }
 
   /** Mi coste personal de un movimiento (v16 formulaParte_). */
+  /** ¿Este gasto se reparte? Por defecto según su categoría; m.compartido (true/false) lo cambia solo para este gasto. */
+  function seComparte(m, compartidas) {
+    if (m.tipo !== 'Gasto') return false;
+    if (m.compartido === true || m.compartido === false) return m.compartido;
+    return compartidas.indexOf(m.cat) !== -1;
+  }
   function miParte(m, compartidas, h) {
     if (m.tipo === 'Reintegro') return 0;
-    if (m.tipo === 'Gasto' && compartidas.indexOf(m.cat) !== -1 && h.personas > 1) return red(m.imp * h.miPeso / h.pesoTotal);
+    if (seComparte(m, compartidas) && h.personas > 1) return red(m.imp * h.miPeso / h.pesoTotal);
     return red(m.imp);
   }
 
@@ -214,8 +220,11 @@
    * Diferencia con v16: quién pagó / quién aporta / a quién pago van en campos (pagadoPor, de, pagoA, ajuste),
    * y la parte de cada persona sale de su peso (con pesos iguales da lo mismo que v16).
    */
-  function compartidos(movs, h, plan, c, cats, hoy) {
+  function compartidos(movs, h, plan, c, cats0, hoy) {
     const cierre = !!hoy && hoy >= c.fin;
+    // Gastos sueltos marcados como compartidos en una categoría que no lo es también se reparten
+    const cats = cats0.slice();
+    movs.forEach((m) => { if (m.tipo === 'Gasto' && m.compartido === true && m.cat && cats.indexOf(m.cat) === -1 && enCiclo(m, c)) cats.push(m.cat); });
     const P = {};
     h.otros.forEach((o) => { P[o.nombre] = { nombre: o.nombre, peso: o.peso, aport: {}, pagado: {}, prev: {}, pagoEl: 0, leDebes: 0, aportado: 0, devuelto: 0, pagadoAEl: 0, previsto: 0 }; });
     const K = {};
@@ -226,7 +235,7 @@
       if (!enCiclo(m, c) || m.estado === 'Anulado') return;
       const conf = m.estado === 'Confirmado';
       if (m.tipo === 'Gasto' && K[m.cat]) {
-        if (!conf) return;
+        if (!conf || m.compartido === false) return;
         filas.push(m.id);
         const k = K[m.cat]; k.total += m.imp; k.tuParte += m.parte;
         const x = m.pagadoPor && P[m.pagadoPor];
@@ -379,7 +388,7 @@
 
   return {
     MESES, PENDIENTES, TIPOS, ROLES, PALABRAS_CAT, VACIAS, red, ymd, aFecha, sumarDias, dmy, mayus,
-    ciclo, cicloDesde, cicloAnterior, fechaEnCiclo, hogar, miParte, efectosSaldo, enSaldoTras, saldos, resumen, pendientes, serie,
+    ciclo, cicloDesde, cicloAnterior, fechaEnCiclo, hogar, miParte, seComparte, efectosSaldo, enSaldoTras, saldos, resumen, pendientes, serie,
     recurrentesDelCiclo, compartidos, movimientoSaldar, palabras, aprender, categorizar, leerGastoRapido, hashClave,
     ciclosPorCerrar, filaHistorico,
   };

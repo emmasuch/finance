@@ -197,6 +197,12 @@
   .danger { background:var(--neg-s) !important; color:var(--neg) !important; border:1px solid transparent !important; }
   .setup { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px 16px; }
   .setup .card { max-width:420px; width:100%; }
+  .pass-wrap { position:relative; }
+  .pass-wrap input { padding-right:48px; }
+  .ojo { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:40px; height:40px; display:flex; align-items:center; justify-content:center; background:none; border:0; padding:0; color:inherit; opacity:.6; cursor:pointer; }
+  .ojo:hover, .ojo:focus-visible { opacity:1; }
+  .ojo .tacha { display:none; }
+  .ojo[aria-pressed="true"] .tacha { display:inline; }
   .big-input { font-size:34px; font-weight:800; text-align:center; letter-spacing:-.03em; }
   .estado-seg button { font-size:12px; }
   .acc-actions { display:flex; gap:8px; }
@@ -485,10 +491,10 @@
     <p class="sub" id="auSub">Tus cuentas, tu presupuesto y lo que compartes en casa. Tus datos son solo tuyos.</p>
     <div class="seg" id="auModo" style="margin-top:14px"><button class="on" data-m="entrar">Entrar</button><button data-m="crear">Crear cuenta</button></div>
     <div id="auEmailWrap"><label>Email</label><input id="auEmail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" inputmode="email"></div>
-    <div id="auPassWrap"><label id="auPassLbl">Contraseña</label><input id="auPass" type="password" autocomplete="current-password"></div>
+    <div id="auPassWrap"><label id="auPassLbl">Contraseña</label><div class="pass-wrap"><input id="auPass" type="password" autocomplete="current-password"><button type="button" class="ojo" id="auOjo" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="tacha" d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>
     <div id="auLegal" style="display:none;margin-top:12px">
       <label class="chk" style="align-items:flex-start !important;font-size:13px !important"><input type="checkbox" id="auAcepto" style="margin-top:2px"> <span>Tengo 14 años o más y acepto la <a href="privacidad.html" target="_blank" style="color:var(--blue-d)">política de privacidad</a> y el <a href="aviso-legal.html" target="_blank" style="color:var(--blue-d)">aviso legal</a>.</span></label>
-      <div class="sub" style="font-size:12px;margin-top:6px">Tus datos se guardan en la Unión Europea solo para que la app funcione. Puedes descargarlos o borrarlos cuando quieras desde Ajustes.</div>
+      <div class="sub" style="font-size:12px;margin-top:6px">Tus datos se guardan cifrados en un servidor de Frankfurt (Alemania, UE) y solo los puede leer tu cuenta. Se usan únicamente para que la app funcione: no se venden, no se comparten y no se usan para entrenar ninguna inteligencia artificial. La app no guarda nada más de ti. Puedes descargarlos o borrarlos cuando quieras desde Ajustes.</div>
     </div>
     <button class="btn" id="auBoton">Entrar</button>
     <button class="linkbtn" id="auOlvido" style="margin-top:10px">¿Has olvidado la contraseña?</button>
@@ -987,6 +993,8 @@ const esApp = () => window.navigator.standalone === true || (window.matchMedia &
 function cargarScript(src) {
   return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); });
 }
+// Si se entra desde el enlace de «contraseña nueva», primero se pide la contraseña (antes de abrir la app)
+let recuperando = /type=recovery/.test(location.hash + location.search);
 async function iniciarConexion() {
   if (DEMO) { await cargarScript('demo-sb.js'); sb = crearSupabaseDemo({ email: 'demo@ejemplo.es' }); }
   else {
@@ -997,7 +1005,7 @@ async function iniciarConexion() {
   // Cambios al momento: la capa de datos avisa antes de que conteste el servidor (y otra vez si hay que deshacer)
   Dt.alCambiar = (datos) => { S = datos; cambiosLocales++; pintarTodo(); };
   sb.auth.onAuthStateChange((ev) => {
-    if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { mostrarAuth(); ponerModoAuth('nueva'); }, 0);
+    if (ev === 'PASSWORD_RECOVERY') { recuperando = true; setTimeout(() => { mostrarAuth(); ponerModoAuth('nueva'); }, 0); }
     if (ev === 'SIGNED_OUT') setTimeout(() => { if ($('setup').style.display !== 'flex') mostrarAuth(); }, 0);
   });
 }
@@ -1146,6 +1154,7 @@ function cargar() {
   cargando = (async () => {
     const ses = (await sb.auth.getSession()).data.session;
     if (!ses) { mostrarAuth(); return; }
+    if (recuperando) { mostrarAuth(); ponerModoAuth('nueva'); return; }
     const ck = CACHE_KEY + '-' + ses.user.id;
     ls.del(ck); // la copia antigua (localStorage) ya no se usa: ahora va en IndexedDB
     if (!S) {
@@ -3218,8 +3227,15 @@ function ponerModoAuth(m) {
     : ls.get('mp2-unirse') ? 'Te han invitado a un hogar compartido. Crea tu cuenta (o entra si ya tienes una) para unirte.'
     : 'Tus cuentas, tu presupuesto y lo que compartes en casa. Tus datos son solo tuyos.';
   $('auMsg').textContent = '';
+  verPass(false);
 }
 $('auModo').querySelectorAll('button').forEach((b) => b.onclick = () => ponerModoAuth(b.dataset.m));
+function verPass(si) {
+  $('auPass').type = si ? 'text' : 'password';
+  $('auOjo').setAttribute('aria-pressed', si ? 'true' : 'false');
+  $('auOjo').setAttribute('aria-label', si ? 'Ocultar contraseña' : 'Mostrar contraseña');
+}
+$('auOjo').onclick = () => { verPass($('auPass').type === 'password'); $('auPass').focus(); };
 $('auOlvido').onclick = () => ponerModoAuth(auModo === 'olvido' ? 'entrar' : 'olvido');
 ['auEmail', 'auPass'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('auBoton').click(); }));
 function traducirAuth(e) {
@@ -3247,10 +3263,16 @@ $('auBoton').onclick = () => conBoton($('auBoton'), 'Un momento…', async () =>
     const inv = ls.get('mp2-unirse');
     const { data, error } = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: volver + (inv ? '?unirse=' + inv : '') } });
     if (error) { msg(traducirAuth(error)); return; }
+    // Supabase no da error si el email ya tiene cuenta: devuelve un usuario sin identidades y no envía nada
+    if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      ponerModoAuth('entrar');
+      msg('Ya tienes una cuenta con ' + email + '. Escribe tu contraseña y pulsa Entrar. Si no la recuerdas, pulsa «¿Has olvidado la contraseña?».');
+      return;
+    }
     $('auPass').value = '';
     if (data && data.session) { $('setup').style.display = 'none'; $('loading').style.display = 'flex'; cargar(); return; }
     ponerModoAuth('entrar');
-    msg('✓ Te he enviado un email a ' + email + '. Ábrelo y pulsa el enlace para activar la cuenta; después entra aquí.');
+    msg('✓ Te he enviado un email a ' + email + ' (mira también en spam). Pulsa el enlace del email: se abrirá la app con tu cuenta ya activa.');
   } else if (auModo === 'olvido') {
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: volver });
     if (error) { msg(traducirAuth(error)); return; }
@@ -3258,7 +3280,7 @@ $('auBoton').onclick = () => conBoton($('auBoton'), 'Un momento…', async () =>
   } else if (auModo === 'nueva') {
     const { error } = await sb.auth.updateUser({ password: pass });
     if (error) { msg(traducirAuth(error)); return; }
-    $('auPass').value = ''; auModo = 'entrar'; toast('✓ Contraseña cambiada');
+    $('auPass').value = ''; auModo = 'entrar'; recuperando = false; toast('✓ Contraseña cambiada');
     $('setup').style.display = 'none'; $('loading').style.display = 'flex'; cargar();
   }
 });

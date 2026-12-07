@@ -1295,7 +1295,7 @@ function pintarWallet() {
 /** Coloca las tarjetas: cerradas, apiladas; con una abierta, el resto se recoge arriba y la elegida se despliega. */
 function colocarWallet(animar) {
   const w = $('wallet'), cards = [...w.querySelectorAll('.wcard')];
-  const paso = 30, alto = 118, pasoAb = 24, altoAb = 186;
+  const paso = 30, alto = 118, pasoAb = 30, altoAb = 186;
   w.classList.toggle('anim', !!animar);
   w.classList.toggle('abierta', !!walletAbierta);
   if (!walletAbierta) {
@@ -1446,7 +1446,7 @@ function pintarDona(q) {
   const centro = () => {
     const l = lineas.find((x) => x.cat === donaSel);
     $('donaC').innerHTML = l
-      ? `<div class="dn">${esc(sinEmoji(l.cat))}</div><div class="dv num">${eur(l.plan)}</div><div class="dp">${Math.round(l.plan / total * 100)} % del plan · ${l.hecho >= l.plan - 0.005 ? 'pagado ✓' : 'falta ' + eur(l.plan - l.hecho)}</div>`
+      ? `<div class="dn">${esc(sinEmoji(l.cat))}</div><div class="dv num">${eur(l.plan)}</div><div class="dp">${Math.round(l.plan / total * 100)} % · ${l.hecho >= l.plan - 0.005 ? 'pagado ✓' : 'falta ' + eur(l.plan - l.hecho)}</div>`
       : `<div class="dn">Gastos del plan</div><div class="dv num">${eur(total)}</div><div class="dp">Pagado ${eur(pagado)}</div>`;
     $('dona').querySelectorAll('.seg').forEach((el) => el.classList.toggle('apagado', !!donaSel && el.dataset.cat !== donaSel));
     $('donaLeg').querySelectorAll('button').forEach((el) => { const on = el.dataset.cat === donaSel; el.classList.toggle('apagado', !!donaSel && !on); el.setAttribute('aria-pressed', String(on)); });

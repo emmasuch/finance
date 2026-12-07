@@ -1312,7 +1312,7 @@ function colocarWallet(animar) {
 const tqNum = (n) => { const neg = n < -0.004, v = Math.abs(n); const [e, d] = v.toFixed(2).split('.');
   return `<span class="${neg ? 'neg' : ''}">${neg ? '−' : ''}${Number(e).toLocaleString('es-ES', { useGrouping: 'always' })}<small>,${d} €</small></span>`; };
 /** «Te queda de verdad»: saldo del día a día − lo que falta del plan (calculo.js) */
-const quedaReal = () => window.Calculo.quedaReal(S.teQueda, S.cuentasDetalle);
+const quedaReal = () => window.Calculo.quedaReal(S.teQueda, S.cuentasDetalle, S.compartidos);
 const cifraCiclo = (n) => `<span class="${n < -0.004 ? 'neg' : ''}">${n < -0.004 ? '−' : ''}${eur(Math.abs(n))}</span>`;
 function pintarInicio() {
   const r = S.resumen, q = S.teQueda, h = new Date().getHours();
@@ -1395,11 +1395,11 @@ function verCalculoReal() {
   const fila = (t, sub, imp, cls) => `<div class="fila"><div class="n"><div>${esc(t)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div><div class="a num ${cls || ''}">${imp}</div></div>`;
   const menos = (v) => (v > 0.004 ? '−' : '') + eur(v);
   const cuentas = (S.cuentasDetalle || []).filter((a) => a.rol === 'dia_a_dia');
-  const faltan = [].concat(q.fijos.lineas, q.variables.lineas).map((l) => ({ cat: l.cat, v: Math.max(0, l.plan - l.hecho), plan: l.plan })).filter((x) => x.v > 0.004);
+  const faltan = r.lineas.filter((x) => x.falta > 0.004);
   let h = `<div class="card" style="text-align:center"><div class="sub">Saldo limpio real</div><div class="tq-n num">${tqNum(r.total)}</div></div>`;
   h += '<div class="hd">Tus cuentas del día a día</div>' + (cuentas.length ? cuentas.map((a) => fila(a.nombre, '', eur(a.saldo), 'pos')).join('') : fila('Ninguna', 'Marca una cuenta como «Día a día»', eur(0)));
   h += '<div class="hd">Falta por pagar del plan</div>' + (faltan.length || r.pendientes.ahorro > 0.004
-    ? faltan.map((x) => fila(sinEmoji(x.cat), `de ${eur(x.plan)}`, menos(x.v))).join('') + (r.pendientes.ahorro > 0.004 ? fila('Ahorro', 'por apartar', menos(r.pendientes.ahorro)) : '')
+    ? faltan.map((x) => fila(sinEmoji(x.cat), `${eur(x.pagado)} pagado de ${eur(x.plan)}${x.fondo ? ' · con la parte de James' : ''}`, menos(x.falta))).join('') + (r.pendientes.ahorro > 0.004 ? fila('Ahorro', 'por apartar', menos(r.pendientes.ahorro)) : '')
     : fila('Nada', 'Todo el plan está pagado', eur(0)));
   h += `<div class="tq-total"><span>Saldo limpio real</span><span class="num ${r.total < 0 ? 'neg' : 'pos'}">${r.total < 0 ? '−' : ''}${eur(Math.abs(r.total))}</span></div>`;
   abrirHoja('de dónde sale', 'Saldo limpio real', h);
@@ -1421,12 +1421,13 @@ function verMovsCat(cat, volver) {
   $('mcTodos').onclick = () => { cerrarHoja(); ir('movs'); $('mCat').value = cat; pintarMovs(); };
 }
 /* PLAN */
-/* Gráfica redonda del plan: cada porción es una categoría de gasto (tu parte); el tramo sólido es lo pagado
+/* Gráfica redonda del plan: cada porción es una categoría de gasto (importe real: en lo compartido con fondo, el total); el tramo sólido es lo pagado
    y el tenue lo que falta. Tocar una porción o su fila muestra el detalle en el centro. */
 const DONA_COL = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263']; // validada sobre la tarjeta oscura
 let donaSel = null;
 function pintarDona(q) {
-  const lineas = [].concat(q.fijos.lineas, q.variables.lineas).filter((l) => l.plan > 0);
+  // Importes reales: en lo compartido con fondo, el total (tu parte + la de James), que pagas tú
+  const lineas = quedaReal().lineas.filter((l) => l.plan > 0).map((l) => ({ cat: l.cat, plan: l.plan, hecho: l.pagado }));
   const total = lineas.reduce((s, l) => s + l.plan, 0), pagado = lineas.reduce((s, l) => s + Math.min(l.hecho, l.plan), 0);
   const col = (i) => DONA_COL[i % DONA_COL.length];
   if (!total) { $('dona').innerHTML = ''; $('donaC').innerHTML = '<div class="dp">Sin gastos en el plan</div>'; $('donaLeg').innerHTML = ''; return; }
@@ -1447,7 +1448,7 @@ function pintarDona(q) {
     const l = lineas.find((x) => x.cat === donaSel);
     $('donaC').innerHTML = l
       ? `<div class="dn">${esc(sinEmoji(l.cat))}</div><div class="dv num">${eur(l.plan)}</div><div class="dp">${Math.round(l.plan / total * 100)} % · ${l.hecho >= l.plan - 0.005 ? 'pagado ✓' : 'falta ' + eur(l.plan - l.hecho)}</div>`
-      : `<div class="dn">Gastos del plan</div><div class="dv num">${eur(total)}</div><div class="dp">Pagado ${eur(pagado)}</div>`;
+      : `<div class="dn">Gastos del mes</div><div class="dv num">${eur(total)}</div><div class="dp">Pagado ${eur(pagado)}</div>`;
     $('dona').querySelectorAll('.seg').forEach((el) => el.classList.toggle('apagado', !!donaSel && el.dataset.cat !== donaSel));
     $('donaLeg').querySelectorAll('button').forEach((el) => { const on = el.dataset.cat === donaSel; el.classList.toggle('apagado', !!donaSel && !on); el.setAttribute('aria-pressed', String(on)); });
   };

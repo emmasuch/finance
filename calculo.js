@@ -13,7 +13,8 @@
  * Ejemplo: cobras 500, alquiler 200, comida 100 → 200. Si la comida llega a 120 → 180.
  *
  * «Te queda de verdad» (quedaReal) = saldo de las cuentas del día a día
- *                                   − lo que aún falta por pagar o apartar del plan del ciclo.
+ *                                   − lo que aún falta por pagar o apartar del plan del ciclo
+ *                                     (en lo compartido con fondo, sobre el importe completo).
  * Cuenta también el dinero que traías de ciclos anteriores; «te queda» solo mira el dinero del ciclo.
  *
  * Sin dependencias: window.Calculo en el navegador, require() en Node (tests).
@@ -116,18 +117,33 @@
   /**
    * Lo que te queda de verdad: lo que tienes en las cuentas del día a día menos lo que aún falta
    * por pagar o apartar del plan. Lo ya pagado ya ha salido del saldo, así que solo resta lo pendiente.
-   * q: resultado de teQueda · cuentas: [{ nombre, rol, saldo }] (saldo actual de cada cuenta).
+   * En lo compartido, si la otra persona ya te ha pasado su parte de una categoría, ese dinero está en
+   * tu saldo y tú pagas el gasto entero: lo que falta se cuenta sobre el fondo completo (tu plan + lo que
+   * te pasaron) menos lo que ha salido de tus cuentas, no sobre tu mitad.
+   * q: resultado de teQueda · cuentas: [{ nombre, rol, saldo }] · comp: resultado de compartidos (opcional).
    */
-  function quedaReal(q, cuentas) {
+  function quedaReal(q, cuentas, comp) {
     const diario = (cuentas || []).filter((a) => a.rol === 'dia_a_dia');
     const disponible = red(diario.reduce((s, a) => s + (Number(a.saldo) || 0), 0));
-    // Pendiente = plan − lo confirmado (lo previsto aún no ha salido de la cuenta)
-    const pend = (l) => red(l.reduce((s, x) => s + Math.max(0, x.plan - x.hecho), 0));
-    const fijos = q ? pend(q.fijos.lineas) : 0, variables = q ? pend(q.variables.lineas) : 0;
+    const porCat = {};
+    ((comp && comp.cats) || []).forEach((k) => { porCat[k.cat] = k; });
+    // Una línea por categoría en importe real: presupuesto (lo que pasará por tus cuentas) y lo ya pagado
+    const linea = (l, grupo) => {
+      const k = porCat[l.cat];
+      if (k && k.aportado > 0) {
+        const pagado = red(l.hecho + (k.total - k.tuParte) - k.pagadoOtros);
+        const plan = red(l.plan + k.aportado);
+        return { cat: l.cat, grupo, plan, pagado, falta: red(Math.max(0, plan - pagado)), fondo: true };
+      }
+      return { cat: l.cat, grupo, plan: l.plan, pagado: l.hecho, falta: red(Math.max(0, l.plan - l.hecho)), fondo: false };
+    };
+    const lineas = q ? [].concat(q.fijos.lineas.map((l) => linea(l, 'fijo')), q.variables.lineas.map((l) => linea(l, 'variable'))) : [];
+    const suma = (g) => red(lineas.filter((l) => l.grupo === g).reduce((s, l) => s + l.falta, 0));
+    const fijos = suma('fijo'), variables = suma('variable');
     // El ahorro se mira junto, como en teQueda
     const ahorro = q ? red(Math.max(0, q.ahorro.plan - q.ahorro.lineas.reduce((s, x) => s + x.hecho, 0))) : 0;
     const pendiente = red(fijos + variables + ahorro);
-    return { cuentas: diario.map((a) => a.nombre), disponible, pendiente,
+    return { cuentas: diario.map((a) => a.nombre), disponible, pendiente, lineas,
       pendientes: { fijos, variables, ahorro }, total: red(disponible - pendiente) };
   }
 

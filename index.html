@@ -198,6 +198,7 @@
   .setup { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px 16px; }
   .setup .card { max-width:420px; width:100%; }
   .pass-wrap { position:relative; }
+  .line-wrap .pagar { display:block; margin:-4px 0 10px auto; padding:6px 12px; border-radius:999px; border:1px solid var(--lima, #d4f36b); background:transparent; color:inherit; font:inherit; font-size:13px; cursor:pointer; }
   .pass-wrap input { padding-right:48px; }
   .ojo { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:40px; height:40px; display:flex; align-items:center; justify-content:center; background:none; border:0; padding:0; color:inherit; opacity:.6; cursor:pointer; }
   .ojo:hover, .ojo:focus-visible { opacity:1; }
@@ -773,7 +774,7 @@
   <div class="topbar"><button class="back" onclick="atras()">‹ Volver</button></div>
   <div class="script">del banco a la app</div>
   <h1>Importar extracto</h1>
-  <div class="sub">Descarga los movimientos desde la web o app de tu banco (Excel o CSV) y súbelos aquí. Detecto los que ya tienes y confirmo los previstos.</div>
+  <div class="sub">Descarga los movimientos desde la web o app de tu banco (Excel o CSV) y súbelos aquí. Detecto los que ya tienes para no duplicarlos.</div>
   <div class="card" style="margin-top:16px">
     <label style="margin-top:0">Cuenta del extracto</label><select id="imCuenta"></select>
     <label>Archivo</label><input type="file" id="imArchivo" accept=".csv,.txt,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
@@ -882,7 +883,7 @@
     <details><summary>¿Cómo funciona el «mes»?</summary><p>Tu mes va del día que cobras al día anterior del mes siguiente (lo eliges en Ajustes). Todo se cuenta por ese ciclo: ingresos, gastos y presupuesto. Al terminar, se cierra solo y lo ves en Histórico.</p></details>
     <details><summary>¿Dónde veo el resumen de cada mes?</summary><p>En Menú › Histórico. Cuando termina tu mes, la app lo cierra sola y guarda cuánto entró, cuánto gastaste por categoría y cuánto ahorraste. Toca cualquier mes para ver el detalle. Los avisos (si te pasas en una categoría o falta por confirmar la nómina) aparecen en Inicio.</p></details>
     <details><summary>¿Cómo se calculan los saldos de mis cuentas?</summary><p>Escribes el saldo que ves en tu banco un día y, desde ahí, la app suma y resta lo que anotas como confirmado. Si alguna vez no cuadra, ve a Cuentas, toca la cuenta y escribe el saldo real: se vuelve a contar desde ese momento.</p></details>
-    <details><summary>¿Qué diferencia hay entre previsto y confirmado?</summary><p>Lo previsto (recibos, nómina, suscripciones) aparece solo cada mes para que sepas lo que viene. Cuando lo ves en el banco, lo confirmas en Pendientes y entonces mueve el saldo.</p></details>
+    <details><summary>¿Se apuntan solos los recibos y las suscripciones?</summary><p>No. La app no anota nada por su cuenta ni muestra previstos. En Suscripciones y pagos fijos ves qué te toca y cuándo; cuando lo pagues, pulsa «Marcar pagada» y entonces cuenta en tu plan y en el saldo. Lo demás lo añades tú cuando lo gastas.</p></details>
     <details><summary>Gastos compartidos y «mi parte»</summary><p>Si compartes casa, marca qué categorías son de todos y la parte de cada persona. De cada gasto compartido solo cuenta tu parte en tu presupuesto, y la app lleva quién debe a quién. Si la otra persona te pasa su parte a principio de mes, márcalo en Cuentas compartidas.</p></details>
     <details><summary>¿Cómo invito a alguien de mi casa?</summary><p>En Ajustes › Hogar, toca «Invitar a la app» junto a su nombre y mándale el enlace. Con su propia cuenta verá solo los gastos de las categorías compartidas, podrá anotar lo que pague y avisarte de cuándo te pasa dinero. No ve tus cuentas, tu nómina ni tus otros gastos.</p></details>
     <details><summary>Anotar rápido sin abrir la app</summary><p>En el iPhone puedes crear un atajo y decir «Oye Siri, anotar gasto». Los pasos están en Menú › Anotar sin abrir la app. La categoría se pone sola según lo que has anotado antes.</p></details>
@@ -1549,8 +1550,7 @@ function editarMov(m) {
   const leer = () => {
     const t = $('eTipo').value, fecha = $('eFecha').value || m.fecha;
     let estado = m.estado;
-    if (estado === 'Previsto' && fecha <= hoy) estado = 'Confirmado';
-    else if (estado === 'Confirmado' && fecha > hoy) estado = 'Previsto';
+    if (estado === 'Previsto') estado = 'Confirmado'; // sin previstos: lo que guardas cuenta
     return datosDe(m, { fecha, tipo: t, cat: catsDeTipo(t).length ? $('eCat').value : '', conc: $('eConc').value.trim(), imp: num($('eImp').value),
       cuenta: pagoOtro ? m.cuenta : $('eCuenta').value, hacia: conHacia(t) ? $('eHacia').value : '', estado, notas: $('eNotas').value,
       compartido: t === 'Gasto' ? comp : null });
@@ -1588,7 +1588,7 @@ function editarMov(m) {
   };
   if ($('eRecuperar')) $('eRecuperar').onclick = async () => {
     cerrarHoja();
-    await hacer('editarMovimiento', [m.fila, m.conc, datosDe(m, { estado: m.fecha > hoy ? 'Previsto' : 'Confirmado' })], `✓ Recuperado: ${concCorto(m)}`);
+    await hacer('editarMovimiento', [m.fila, m.conc, datosDe(m, { estado: 'Confirmado' })], `✓ Recuperado: ${concCorto(m)}`);
   };
 }
 async function conBoton(b, texto, fn) {
@@ -1686,7 +1686,7 @@ function pintarFormulario() {
   $('compWrap').style.display = tipo === 'Gasto' && gente.length ? '' : 'none';
   $('compTxt').textContent = 'Compartido con ' + gente.join(' y ');
   $('compSw').setAttribute('aria-checked', comparteAhora() ? 'true' : 'false');
-  $('guardar').textContent = $('fecha').value > hoyLocal() ? 'Guardar como previsto' : 'Guardar';
+  $('guardar').textContent = 'Guardar';
   pintarRapidos(); pintarQuien();
   calcParte();
 }
@@ -1718,7 +1718,7 @@ $('guardar').onclick = async () => {
   const conc = $('conc').value.trim() || (cat ? sinEmoji(cat) : tipo === 'Transferencia' ? `${$('cuenta').value} → ${$('hacia').value || 'fuera'}` : NOMBRE_TIPO[tipo]);
   const datos = { fecha, tipo, cat, conc, imp,
     cuenta: otro ? (S.datos.cuentas.includes('Otra') ? 'Otra' : 'Sin indicar') : $('cuenta').value,
-    hacia: conHacia(tipo) ? $('hacia').value : '', estado: fecha > hoyLocal() ? 'Previsto' : 'Confirmado',
+    hacia: conHacia(tipo) ? $('hacia').value : '', estado: 'Confirmado',
     notas: (otro ? 'Pagó: ' + quienPago + '. ' : '') + $('notas').value, compartido: tipo === 'Gasto' ? comp : null };
   const volver = vistaAntesDeAnadir || 'inicio';
   const n0 = cambiosLocales;
@@ -2529,12 +2529,14 @@ function pintarSubs() {
   $('sbLista').innerHTML = orden.length ? orden.map((x) => {
     const i = s.subs.indexOf(x), on = x.estado === 'Activa';
     return `<div class="line-wrap"><div class="line" data-sub="${i}" style="${on ? '' : 'opacity:.55'}"><div class="l-ico"><div class="ico">${iconoDe(x.icono, x.nombre + ' suscripción')}</div><div><div>${esc(x.nombre)}</div>
-      <div class="sub">${on ? `Día ${x.dia || '–'} · próximo cobro ${proximoCobro(x.dia)}` : esc(x.estado)}${x.cobrado && x.cobrado.estado === 'Confirmado' ? ' · ✓ cobrada este ciclo' : ''}</div></div></div>
-      <div style="text-align:right"><div class="v num">${eur(x.imp)}</div><div class="sub num">${on ? eur(x.imp * 12) + '/año' : ''}</div></div></div></div>`;
+      <div class="sub">${on ? (x.cobrado ? `✓ Pagada este mes (${esc(diaRel(x.cobrado.fecha).toLowerCase())})` : `Día ${x.dia || '–'} · próximo cobro ${proximoCobro(x.dia)}`) : esc(x.estado)}</div></div></div>
+      <div style="text-align:right"><div class="v num">${eur(x.imp)}</div><div class="sub num">${on ? eur(x.imp * 12) + '/año' : ''}</div></div></div>${on && !x.cobrado ? `<button class="pagar" data-pagar-sub="${i}">Marcar pagada</button>` : ''}</div>`;
   }).join('') : '<div class="empty">No tienes suscripciones</div>';
   document.querySelectorAll('#v-subs [data-sub]').forEach((el) => el.onclick = () => editarSub(s.subs[el.dataset.sub]));
-  $('sbFijos').innerHTML = s.fijos.length ? s.fijos.map((f) => `<div class="line-wrap"><div class="line" data-fijo="${s.fijos.indexOf(f)}" style="${f.activo ? '' : 'opacity:.55'}"><div class="l-ico"><div class="ico">${iconoDe(f.icono, f.cat || f.conc, f.tipo)}</div><div><div>${esc(f.conc)}</div><div class="sub">${esc(f.tipo)} · día ${esc(f.dia)} · ${esc(f.cuenta || '')}${f.activo ? '' : ' · pausado'}</div></div></div><div class="v num ${f.tipo === 'Gasto' ? 'neg' : ['Ingreso', 'Reintegro'].includes(f.tipo) ? 'pos' : ''}">${f.tipo === 'Gasto' ? '−' : ['Ingreso', 'Reintegro'].includes(f.tipo) ? '+' : ''}${eur(f.imp)}</div></div></div>`).join('') : '<div class="empty">Aún no tienes pagos fijos</div>';
+  document.querySelectorAll('#v-subs [data-pagar-sub]').forEach((el) => el.onclick = (e) => { e.stopPropagation(); const x = s.subs[el.dataset.pagarSub]; conBoton(el, '…', () => hacer('marcarPagado', ['SUB', x.fila], `✓ ${x.nombre} pagada: cuenta en tu plan`)); });
+  $('sbFijos').innerHTML = s.fijos.length ? s.fijos.map((f) => `<div class="line-wrap"><div class="line" data-fijo="${s.fijos.indexOf(f)}" style="${f.activo ? '' : 'opacity:.55'}"><div class="l-ico"><div class="ico">${iconoDe(f.icono, f.cat || f.conc, f.tipo)}</div><div><div>${esc(f.conc)}</div><div class="sub">${f.pagado ? `✓ Hecho este mes (${esc(diaRel(f.pagado.fecha).toLowerCase())})` : `${esc(f.tipo)} · día ${esc(f.dia)} · ${esc(f.cuenta || '')}`}${f.activo ? '' : ' · pausado'}</div></div></div><div class="v num ${f.tipo === 'Gasto' ? 'neg' : ['Ingreso', 'Reintegro'].includes(f.tipo) ? 'pos' : ''}">${f.tipo === 'Gasto' ? '−' : ['Ingreso', 'Reintegro'].includes(f.tipo) ? '+' : ''}${eur(f.imp)}</div></div>${f.activo && !f.pagado ? `<button class="pagar" data-pagar-fijo="${s.fijos.indexOf(f)}">${['Ingreso', 'Reintegro'].includes(f.tipo) ? 'Marcar cobrado' : 'Marcar pagado'}</button>` : ''}</div>`).join('') : '<div class="empty">Aún no tienes pagos fijos</div>';
   $('sbFijos').querySelectorAll('[data-fijo]').forEach((el) => el.onclick = () => editarFijo(s.fijos[el.dataset.fijo]));
+  $('sbFijos').querySelectorAll('[data-pagar-fijo]').forEach((el) => el.onclick = (e) => { e.stopPropagation(); const f = s.fijos[el.dataset.pagarFijo]; conBoton(el, '…', () => hacer('marcarPagado', ['REC', f.fila], `✓ ${f.conc}: anotado`)); });
   $('menuSubs').textContent = `${act.length} activas · ${eur(mes)}/mes`;
 }
 function editarSub(x) {

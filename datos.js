@@ -133,8 +133,7 @@
     const cuentas = X.cuentas.map((a) => ({ fila: a.id, nombre: a.nombre, saldo: X.saldos[a.nombre] || 0, fecha: L.dmy(a.fecha_base), calculado: true, rol: a.rol }));
     const totalCuentas = red(cuentas.reduce((s, a) => s + a.saldo, 0));
     const ini = c.inicio, fin = c.fin;
-    const cobrado = {};
-    X.movs.forEach((m) => { const r = /^SUB\|([^|]+)\|/.exec(m.origen); if (r && m.fecha >= ini && m.fecha <= fin) cobrado[r[1]] = { imp: m.imp, estado: m.estado, fecha: m.fecha, fila: m.id }; });
+    const cobrado = pagadosDelCiclo('SUB'), pagadoRec = pagadosDelCiclo('REC');
     const nombre = (m, id) => (id && m.id[id] ? m.id[id].nombre : '');
     return {
       v2: true,
@@ -158,9 +157,7 @@
       proximos: X.movs.filter((m) => L.PENDIENTES.indexOf(m.estado) !== -1 && m.fecha >= hoy() && m.fecha <= fin)
         .sort((a, b) => (a.fecha < b.fecha ? -1 : 1)).slice(0, 6)
         .map((m) => ({ fila: m.id, fecha: m.fecha, tipo: m.tipo, cat: m.cat, conc: m.conc, imp: m.imp, parte: m.parte, cuenta: m.cuenta })),
-      // Recibos y previstos que se apuntaron solos esta semana: Inicio pregunta si el importe ha cambiado
-      apuntadosSolos: X.movs.filter((m) => m.estado === 'Confirmado' && m.fecha >= haceDias(6) && m.fecha <= hoy() && (m.origen || m.notas.indexOf(NOTA_SOLO) !== -1))
-        .sort((a, b) => (a.fecha < b.fecha ? 1 : -1)).map((m) => ({ fila: m.id, fecha: m.fecha, tipo: m.tipo, cat: m.cat, conc: m.conc, imp: m.imp, cuenta: m.cuenta })),
+      apuntadosSolos: [], // ya no se apunta nada solo
       pendientes: pend.map((m) => ({ fila: m.id, fecha: m.fecha, tipo: m.tipo, cat: m.cat, conc: m.conc, imp: m.imp, cuenta: m.cuenta, estado: m.estado })),
       recientes: [],
       movimientos: X.movs,
@@ -175,7 +172,7 @@
       compartidos: comp,
       suscripciones: {
         subs: D.subscriptions.slice().sort((a, b) => String(a.nombre).localeCompare(b.nombre)).map((s) => ({ fila: s.id, nombre: s.nombre, imp: Number(s.importe), dia: s.dia, estado: s.activa ? 'Activa' : 'Cancelada', notas: s.notas, icono: s.icono || '', cobrado: cobrado[s.id] || null })),
-        fijos: D.recurring.slice().sort((a, b) => (a.dia || 0) - (b.dia || 0)).map((r) => ({ fila: r.id, activo: r.activo, dia: r.dia, tipo: r.tipo, cat: nombre(X.cat, r.category_id), conc: r.concepto, imp: Number(r.importe), cuenta: nombre(X.acc, r.account_id), hacia: nombre(X.acc, r.hacia_account_id), de: nombre(X.mem, r.de_member_id), hasta: r.hasta || '', notas: r.notas, icono: r.icono || '' })),
+        fijos: D.recurring.slice().sort((a, b) => (a.dia || 0) - (b.dia || 0)).map((r) => ({ fila: r.id, activo: r.activo, dia: r.dia, tipo: r.tipo, cat: nombre(X.cat, r.category_id), conc: r.concepto, imp: Number(r.importe), cuenta: nombre(X.acc, r.account_id), hacia: nombre(X.acc, r.hacia_account_id), de: nombre(X.mem, r.de_member_id), hasta: r.hasta || '', notas: r.notas, icono: r.icono || '', pagado: pagadoRec[r.id] || null })),
       },
       categoriasPres: {
         personas: X.h.pesoTotal / X.h.miPeso,
@@ -255,27 +252,7 @@
   async function preparar() {
     if (!D.settings.onboarding_hecho) return false;
     let cambios = false;
-    const c = X.ciclo, nombre = (m, id) => (id && m.id[id] ? m.id[id].nombre : '');
-    const origenes = X.movs.map((m) => m.origen).filter(Boolean);
-    const catSub = (X.cats.find((k) => /suscrip/i.test(k.nombre)) || {}).nombre || '';
-    const nuevos = L.recurrentesDelCiclo(
-      D.recurring.map((r) => ({ id: r.id, activo: r.activo, dia: r.dia, tipo: r.tipo, cat: nombre(X.cat, r.category_id), conc: r.concepto, imp: Number(r.importe), cuenta: nombre(X.acc, r.account_id), hacia: nombre(X.acc, r.hacia_account_id), de: nombre(X.mem, r.de_member_id), hasta: r.hasta, notas: r.notas })),
-      D.subscriptions.map((s) => ({ id: s.id, nombre: s.nombre, imp: Number(s.importe), dia: s.dia, activa: s.activa, cat: nombre(X.cat, s.category_id), cuenta: nombre(X.acc, s.account_id) || cuentaPrincipal() })),
-      c, origenes, catSub).filter((m) => m.imp > 0 && m.conc);
-    if (nuevos.length) {
-      const filas = [];
-      // Los recibos fijos se apuntan solos: lo que ya ha llegado entra confirmado; lo que falta, previsto
-      nuevos.forEach((m) => { if (m.fecha <= hoy()) m.estado = 'Confirmado'; try { filas.push(Object.assign(aFila(m), { origen: m.origen })); } catch (e) { /* recurrente incompleto: se salta */ } });
-      if (await insertarMovs(filas)) cambios = true;
-    }
-    // Lo previsto cuyo día ya ha llegado se da por hecho (sin pendientes). Se puede corregir desde el aviso de Inicio.
-    const vencidos = X.movs.filter((m) => m.estado === 'Previsto' && m.fecha && m.fecha <= hoy());
-    const recIds = vencidos.filter((m) => m.origen).map((m) => m.id);
-    if (recIds.length) { const r = await sb.from('movements').update({ estado: 'Confirmado' }).in('id', recIds).select('id'); if (!r.error && r.data.length) cambios = true; }
-    for (const m of vencidos.filter((x) => !x.origen)) {
-      const r = await sb.from('movements').update({ estado: 'Confirmado', notas: ((m.notas ? m.notas + ' ' : '') + NOTA_SOLO).slice(0, 500) }).eq('id', m.id).select('id');
-      if (!r.error && r.data.length) cambios = true;
-    }
+    // Ya no se crean previstos: los recibos y suscripciones solo cuentan cuando los marcas como pagados (marcarPagado).
     // Ciclos terminados que no están en el histórico
     const primera = X.movs.reduce((min, m) => (m.fecha && (!min || m.fecha < min) ? m.fecha : min), '');
     const porCerrar = L.ciclosPorCerrar(hoy(), D.settings.ciclo_dia, primera, D.cycle_history.map((h) => h.inicio));
@@ -300,7 +277,36 @@
     if (d.moneda !== undefined) f.moneda = d.moneda || null;
     return f;
   }
+  /** Pagos de suscripciones (SUB) o fijos (REC) ya hechos este ciclo: id → movimiento. Lo anulado no cuenta. */
+  function pagadosDelCiclo(clase) {
+    const c = X.ciclo, out = {}, re = new RegExp('^' + clase + '\\|([^|]+)\\|');
+    X.movs.forEach((m) => { const r = re.exec(m.origen || ''); if (r && m.estado === 'Confirmado' && m.fecha >= c.inicio && m.fecha <= c.fin) out[r[1]] = { imp: m.imp, estado: m.estado, fecha: m.fecha, fila: m.id }; });
+    return out;
+  }
   const A = {
+    /** Marca como pagada una suscripción (clase 'SUB') o un pago fijo ('REC') de este ciclo: crea el movimiento confirmado con fecha de hoy. */
+    async marcarPagado(clase, id, imp) {
+      if (clase !== 'SUB' && clase !== 'REC') throw new Error('No sé qué pago es.');
+      if (pagadosDelCiclo(clase)[id]) return 'Ya estaba marcado como pagado este mes';
+      const nombre = (m, x) => (x && m.id[x] ? m.id[x].nombre : '');
+      const catSub = (X.cats.find((k) => /suscrip/i.test(k.nombre)) || {}).nombre || '';
+      const r = clase === 'REC' ? D.recurring.find((x) => x.id === id) : null, su = clase === 'SUB' ? D.subscriptions.find((x) => x.id === id) : null;
+      if (!r && !su) throw new Error('Este pago ya no existe. Actualiza la app.');
+      const c = Object.assign({}, X.ciclo);
+      const lista = L.recurrentesDelCiclo(
+        r ? [{ id: r.id, activo: true, dia: r.dia, tipo: r.tipo, cat: nombre(X.cat, r.category_id), conc: r.concepto, imp: Number(r.importe), cuenta: nombre(X.acc, r.account_id), hacia: nombre(X.acc, r.hacia_account_id), de: nombre(X.mem, r.de_member_id), notas: r.notas }] : [],
+        su ? [{ id: su.id, nombre: su.nombre, imp: Number(su.importe), dia: su.dia, activa: true, cat: nombre(X.cat, su.category_id), cuenta: nombre(X.acc, su.account_id) || cuentaPrincipal() }] : [],
+        c, [], catSub);
+      const m = lista[0];
+      if (!m) throw new Error('A este pago le falta el concepto, la categoría o el importe. Edítalo y vuelve a probar.');
+      m.fecha = hoy(); m.estado = 'Confirmado'; if (Number(imp) > 0) m.imp = red(Number(imp));
+      m.notas = m.notas.replace(/(Recurrente|Suscripción) generad[oa] automáticamente\.\s*/, '');
+      const f = Object.assign(aFila(m), { origen: m.origen });
+      const viejo = X.movs.find((x) => x.origen === m.origen); // uno anulado antes: se reutiliza (el origen es único)
+      if (viejo) ok1(await sb.from('movements').update(f).eq('id', viejo.id).select('id'));
+      else ok(await sb.from('movements').insert(f).select('id'));
+      return 'Pagado: ' + f.concepto + ' · ' + f.importe.toFixed(2).replace('.', ',') + ' €';
+    },
     async agregarMovimiento(m) {
       const f = aFila(m);
       ok(await sb.from('movements').insert(f).select('id'));

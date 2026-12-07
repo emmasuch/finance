@@ -407,8 +407,20 @@
   .dona-leg .lv { color:var(--sub); font-size:13px; white-space:nowrap; }
   .dona-leg .lv b { color:var(--tx); font-weight:700; }
   .dona-leg button.apagado, .dona-wrap circle.apagado { opacity:.3; }
-  .dona-nota { font-size:12px; color:var(--sub); margin-top:8px; display:flex; align-items:center; gap:6px; }
-  .dona-nota i { display:inline-block; width:18px; height:8px; border-radius:2px; background:linear-gradient(90deg, var(--tx) 50%, color-mix(in srgb, var(--tx) 30%, transparent) 50%); }
+  .dona-leg .dona-volver { color:var(--lima); font-weight:600; font-size:13px; }
+  .dona-leg .arrow { color:var(--sub); }
+  .sbcal-h { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:10px; }
+  .sbcal-h b { font-size:16px; }
+  .sbcal { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
+  .sbcal .dow { text-align:center; font-size:11px; color:var(--sub); font-weight:600; padding-bottom:2px; }
+  .sbcal button { aspect-ratio:1; min-height:38px; border:1px solid transparent; border-radius:10px; background:none; color:var(--sub); font:inherit; font-size:13px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:0; cursor:default; }
+  .sbcal button.con { background:var(--glass); border-color:var(--glass-b); color:var(--tx); font-weight:700; cursor:pointer; }
+  .sbcal button.hoy { border-color:var(--lima); }
+  .sbcal button.sel { background:var(--lima); color:#111; }
+  .sbcal button i { width:5px; height:5px; border-radius:50%; background:var(--rosa); }
+  .sbcal button.pag i { background:var(--lima); }
+  .sbcal button.sel i { background:#111; }
+  .sbcal-dia { margin-top:12px; }
   .wallet.anim, .wallet.anim .wcard { transition:height .38s cubic-bezier(.2,.8,.2,1), top .38s cubic-bezier(.2,.8,.2,1), box-shadow .3s; }
   .wcard { overflow:hidden; justify-content:flex-start; gap:0; }
   .wcard .wbody { margin-top:auto; }
@@ -800,6 +812,8 @@
       <div class="mini"><div class="sub">Tus fijos + suscripciones</div><div class="v num" id="sbTodo">–</div></div>
     </div>
   </div>
+  <h2>Calendario</h2>
+  <div class="card" id="sbCalCard"><div class="sbcal-h"><b id="sbCalMes">–</b><span class="sub num" id="sbCalTot"></span></div><div class="sbcal" id="sbCal"></div><div class="sbcal-dia" id="sbCalDia"></div></div>
   <div id="sbAvisos"></div>
   <h2>Suscripciones <span style="text-transform:none;letter-spacing:0;font-weight:400">· toca para cambiar</span></h2>
   <div class="card" style="padding:4px 16px" id="sbLista"></div>
@@ -941,6 +955,7 @@
   <div class="script">tu perfil</div>
   <h1>Ajustes</h1>
   <div class="card" style="padding:4px 16px;margin-top:14px">
+      <div class="menu-item" onclick="ir('subs')"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></div><div class="mi-t">Suscripciones<div class="mi-s" id="menuSubs2">Calendario y lo que pagas cada mes</div></div><span class="arrow">›</span></div>
       <div class="menu-item" onclick="ir('comp')"><div class="mi-ico"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5M13 15.2c.9-.5 1.9-.7 3-.7 2.2 0 4.2 1.5 5 4.5"/></svg></div><div class="mi-t">Cuentas compartidas<div class="mi-s" id="menuComp">Quién debe a quién</div></div><span class="arrow">›</span></div>
     <div id="menuCasas"></div>
       <div class="menu-item" onclick="ir('hogar')"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></div><div class="mi-t">Gastos del hogar<div class="mi-s" id="menuHogar">Personas y gastos del hogar</div></div><span class="arrow">›</span></div>
@@ -1384,7 +1399,7 @@ function verCalculo() {
   h += '<div class="sub" style="margin-top:10px">En lo compartido cuenta solo tu parte. Los saldos de las cuentas usan el importe real.</div>';
   abrirHoja('de dónde sale', 'Te queda del ciclo', h);
   $('hojaCuerpo').querySelectorAll('.fila[data-cat]').forEach((el) => {
-    el.onclick = () => verMovsCat(el.dataset.cat, verCalculo);
+    el.onclick = () => abrirCategoria(el.dataset.cat, verCalculo);
     el.onkeydown = (e) => { if (e.key === 'Enter') el.onclick(); };
   });
 }
@@ -1421,43 +1436,49 @@ function verMovsCat(cat, volver) {
   $('mcTodos').onclick = () => { cerrarHoja(); ir('movs'); $('mCat').value = cat; pintarMovs(); };
 }
 /* PLAN */
-/* Gráfica redonda del plan: cada porción es una categoría de gasto (importe real: en lo compartido con fondo, el total); el tramo sólido es lo pagado
-   y el tenue lo que falta. Tocar una porción o su fila muestra el detalle en el centro. */
-const DONA_COL = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263']; // validada sobre la tarjeta oscura
+/* Gráfica redonda del plan: lo pagado este ciclo en cuatro grupos (fijos, variables, extra y ahorro).
+   Tocar una porción o su fila muestra en qué se desglosa. Importe real: en lo compartido con fondo, el total. */
+const DONA_COL = ['#338ced', '#e76624', '#00a888', '#d28e05']; // validada sobre la tarjeta oscura (orden fijo)
 let donaSel = null;
+const esSuscripcion = (cat) => /suscrip/i.test(cat || '');
+function abrirCategoria(cat, volver) { if (esSuscripcion(cat)) { cerrarHoja(); ir('subs'); } else verMovsCat(cat, volver); }
 function pintarDona(q) {
-  // Importes reales: en lo compartido con fondo, el total (tu parte + la de James), que pagas tú
-  const lineas = quedaReal().lineas.filter((l) => l.plan > 0).map((l) => ({ cat: l.cat, plan: l.plan, hecho: l.pagado }));
-  const total = lineas.reduce((s, l) => s + l.plan, 0), pagado = lineas.reduce((s, l) => s + Math.min(l.hecho, l.plan), 0);
-  const col = (i) => DONA_COL[i % DONA_COL.length];
-  if (!total) { $('dona').innerHTML = ''; $('donaC').innerHTML = '<div class="dp">Sin gastos en el plan</div>'; $('donaLeg').innerHTML = ''; return; }
-  if (donaSel && !lineas.some((l) => l.cat === donaSel)) donaSel = null;
-  const R = 78, C = 2 * Math.PI * R, gap = lineas.length > 1 ? 2 : 0;
+  const r = quedaReal();
+  const de = (l, campo) => l.filter((x) => x[campo] > 0.004).map((x) => ({ cat: x.cat, v: red2(x[campo]) }));
+  const grupos = [
+    { id: 'fijo', n: 'Gastos fijos', l: de(r.lineas.filter((x) => x.grupo === 'fijo'), 'pagado') },
+    { id: 'variable', n: 'Gastos variables', l: de(r.lineas.filter((x) => x.grupo === 'variable'), 'pagado') },
+    { id: 'extra', n: 'Gastos extra', l: de(q.fueraPlan.lineas, 'gastado') },
+    { id: 'ahorro', n: 'Ahorro', l: de(q.ahorro.lineas, 'hecho') },
+  ].map((g, i) => Object.assign(g, { col: DONA_COL[i], v: red2(g.l.reduce((s, x) => s + x.v, 0)) }));
+  const total = red2(grupos.reduce((s, g) => s + g.v, 0));
+  if (!total) { $('dona').innerHTML = ''; $('donaC').innerHTML = '<div class="dp">Aún no has pagado nada este ciclo</div>'; $('donaLeg').innerHTML = ''; return; }
+  if (donaSel && !grupos.some((g) => g.id === donaSel && g.v > 0)) donaSel = null;
+  const R = 78, C = 2 * Math.PI * R, vis = grupos.filter((g) => g.v > 0), gap = vis.length > 1 ? 2 : 0;
   let ini = 0;
-  const arco = (desde, largo, color, op, cat) => largo > 0.2 ? `<circle class="seg" data-cat="${esc(cat)}" cx="100" cy="100" r="${R}" fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="24"
-      stroke-dasharray="${largo.toFixed(2)} ${(C - largo).toFixed(2)}" stroke-dashoffset="${(-desde).toFixed(2)}" transform="rotate(-90 100 100)"><title>${esc(sinEmoji(cat))}</title></circle>` : '';
-  $('dona').innerHTML = lineas.map((l, i) => {
-    const largo = Math.max(0, l.plan / total * C - gap), hecho = largo * Math.min(1, l.hecho / l.plan);
-    const svg = arco(ini, hecho, col(i), 1, l.cat) + arco(ini + hecho, largo - hecho, col(i), 0.3, l.cat);
-    ini += l.plan / total * C; return svg;
-  }).join('');
-  $('dona').setAttribute('aria-label', `Reparto del plan: ${lineas.map((l) => `${sinEmoji(l.cat)} ${eur(l.plan)}`).join(', ')}`);
-  $('donaLeg').innerHTML = lineas.map((l, i) => `<button data-cat="${esc(l.cat)}" aria-pressed="false"><span class="dot" style="background:${col(i)}"></span><span class="ln">${esc(sinEmoji(l.cat))}</span><span class="lv"><b>${eur(Math.min(l.hecho, l.plan))}</b> / ${eur(l.plan)}</span></button>`).join('')
-    + '<div class="dona-nota"><i></i>Sólido: pagado · tenue: falta por pagar</div>';
-  const centro = () => {
-    const l = lineas.find((x) => x.cat === donaSel);
-    $('donaC').innerHTML = l
-      ? `<div class="dn">${esc(sinEmoji(l.cat))}</div><div class="dv num">${eur(l.plan)}</div><div class="dp">${Math.round(l.plan / total * 100)} % · ${l.hecho >= l.plan - 0.005 ? 'pagado ✓' : 'falta ' + eur(l.plan - l.hecho)}</div>`
-      : `<div class="dn">Gastos del mes</div><div class="dv num">${eur(total)}</div><div class="dp">Pagado ${eur(pagado)}</div>`;
-    $('dona').querySelectorAll('.seg').forEach((el) => el.classList.toggle('apagado', !!donaSel && el.dataset.cat !== donaSel));
-    $('donaLeg').querySelectorAll('button').forEach((el) => { const on = el.dataset.cat === donaSel; el.classList.toggle('apagado', !!donaSel && !on); el.setAttribute('aria-pressed', String(on)); });
+  $('dona').innerHTML = vis.map((g) => { const largo = Math.max(0.5, g.v / total * C - gap);
+    const svg = `<circle class="seg" data-g="${g.id}" cx="100" cy="100" r="${R}" fill="none" stroke="${g.col}" stroke-width="24" stroke-dasharray="${largo.toFixed(2)} ${(C - largo).toFixed(2)}" stroke-dashoffset="${(-ini).toFixed(2)}" transform="rotate(-90 100 100)"><title>${esc(g.n)}: ${eur(g.v)}</title></circle>`;
+    ini += g.v / total * C; return svg; }).join('');
+  $('dona').setAttribute('aria-label', 'Pagado este ciclo: ' + grupos.map((g) => `${g.n} ${eur(g.v)}`).join(', '));
+  const pinta = () => {
+    const g = grupos.find((x) => x.id === donaSel);
+    $('donaC').innerHTML = g
+      ? `<div class="dn">${esc(g.n)}</div><div class="dv num">${eur(g.v)}</div><div class="dp">${Math.round(g.v / total * 100)} % de lo pagado</div>`
+      : `<div class="dn">Pagado este ciclo</div><div class="dv num">${eur(total)}</div>`;
+    $('dona').querySelectorAll('.seg').forEach((el) => el.classList.toggle('apagado', !!g && el.dataset.g !== g.id));
+    $('donaLeg').innerHTML = g
+      ? `<button class="dona-volver" data-volver="1">‹ Todos los grupos</button>` + (g.l.length ? g.l.map((x) => `<button data-cat="${esc(x.cat)}"><span class="dot" style="background:${g.col}"></span><span class="ln">${esc(sinEmoji(x.cat))}</span><span class="lv"><b>${eur(x.v)}</b></span><span class="arrow">›</span></button>`).join('') : '<div class="sub" style="padding:8px 4px">Nada pagado todavía</div>')
+      : grupos.map((x) => `<button data-g="${x.id}"><span class="dot" style="background:${x.col}"></span><span class="ln">${esc(x.n)}</span><span class="lv"><b>${eur(x.v)}</b></span><span class="arrow">›</span></button>`).join('');
+    $('donaLeg').querySelectorAll('button').forEach((b) => b.onclick = () => {
+      if (b.dataset.volver) { donaSel = null; pinta(); }
+      else if (b.dataset.g) { donaSel = b.dataset.g; pinta(); }
+      else abrirCategoria(b.dataset.cat);
+    });
   };
-  const elegir = (cat) => { donaSel = donaSel === cat ? null : cat; centro(); };
-  $('dona').querySelectorAll('.seg').forEach((el) => { el.onclick = () => elegir(el.dataset.cat); el.onmouseenter = () => { if (matchMedia('(hover: hover)').matches) { donaSel = el.dataset.cat; centro(); } }; });
-  $('dona').onmouseleave = () => { if (matchMedia('(hover: hover)').matches) { donaSel = null; centro(); } };
-  $('donaLeg').querySelectorAll('button').forEach((el) => el.onclick = () => elegir(el.dataset.cat));
-  centro();
+  $('dona').querySelectorAll('.seg').forEach((el) => el.onclick = () => { donaSel = donaSel === el.dataset.g ? null : el.dataset.g; pinta(); });
+  pinta();
 }
+const red2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
 function pintarPlan() {
   const r = S.resumen, q = S.teQueda; if (!q) return;
   $('planTitulo').textContent = 'Plan de ' + r.ciclo.replace(/\s\d{4}$/, '');
@@ -1469,7 +1490,7 @@ function pintarPlan() {
     return `<div class="fila toca" data-cat="${esc(l.cat)}" role="button" tabindex="0"><div class="ico">${icono(l.cat)}</div><div class="n"><div class="sp"><span>${esc(sinEmoji(l.cat))}</span><span class="sub num ${over ? 'neg' : ''}">${eur(l.gastado)} / ${eur(l.plan)}</span></div><div class="bar"><i style="width:${pct}%" class="${over ? 'over' : pct >= 85 && pct < 100 ? 'warn' : ''}"></i></div></div></div>`; };
   const grupo = (t, g, txt) => g.lineas.length ? `<div class="grp"><div class="sp"><b>${t}</b><span class="sub num">${eur(g.gastado)} de ${eur(g.plan)}</span></div><div class="sub">${txt}</div>${g.lineas.map(linea).join('')}</div>` : '';
   $('planGrupos').innerHTML = grupo('Fijos', q.fijos, 'Cuentan enteros aunque aún no estén pagados') + grupo('Variables', q.variables, `Aún quedan ${eur(q.quedanVariables)}`) + grupo('Ahorro', q.ahorro, 'Lo que apartas cada mes')
-    + (q.fueraPlan.lineas.length ? `<div class="grp"><div class="sp"><b>Fuera del plan</b><span class="sub num neg">−${eur(q.fueraPlan.total)}</span></div>${q.fueraPlan.lineas.map((l) => `<div class="fila toca" data-cat="${esc(l.cat)}" role="button" tabindex="0"><div class="ico">${icono(l.cat)}</div><div class="n"><div>${esc(sinEmoji(l.cat))}</div><div class="sub">Sin importe en tu plan: ponle uno en Categorías</div></div><div class="a num">${eur(l.gastado)}</div></div>`).join('')}</div>` : '');  $('planGrupos').querySelectorAll('.fila[data-cat]').forEach((el) => { el.onclick = () => verMovsCat(el.dataset.cat); el.onkeydown = (e) => { if (e.key === 'Enter') el.onclick(); }; });
+    + (q.fueraPlan.lineas.length ? `<div class="grp"><div class="sp"><b>Fuera del plan</b><span class="sub num neg">−${eur(q.fueraPlan.total)}</span></div>${q.fueraPlan.lineas.map((l) => `<div class="fila toca" data-cat="${esc(l.cat)}" role="button" tabindex="0"><div class="ico">${icono(l.cat)}</div><div class="n"><div>${esc(sinEmoji(l.cat))}</div><div class="sub">Sin importe en tu plan: ponle uno en Categorías</div></div><div class="a num">${eur(l.gastado)}</div></div>`).join('')}</div>` : '');  $('planGrupos').querySelectorAll('.fila[data-cat]').forEach((el) => { el.onclick = () => abrirCategoria(el.dataset.cat); el.onkeydown = (e) => { if (e.key === 'Enter') el.onclick(); }; });
 }
 function diasEntre(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
 function sumarDia(ymd, n) { const d = new Date(ymd + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
@@ -1518,6 +1539,10 @@ function catHtml(c) {
 function pintarCats() {
   const g = S.resumen.categorias.filter((c) => grupo === 'aho' ? c.tipo !== 'Gasto' : c.tipo === 'Gasto' && (grupo === 'fijo' ? c.fijo : !c.fijo));
   $('cats').innerHTML = g.length ? g.map(catHtml).join('') : '<div class="empty">Nada en este grupo</div>';
+  // Suscripciones lleva a su calendario
+  $('cats').querySelectorAll('.cat').forEach((el, i) => { if (!esSuscripcion(g[i].cat)) return;
+    el.setAttribute('role', 'button'); el.tabIndex = 0; el.style.cursor = 'pointer';
+    el.onclick = () => ir('subs'); el.onkeydown = (e) => { if (e.key === 'Enter') ir('subs'); }; });
 }
 document.querySelectorAll('#segCat button').forEach((b) => b.onclick = () => {
   grupo = b.dataset.g; document.querySelectorAll('#segCat button').forEach((x) => x.classList.toggle('on', x === b)); pintarCats();
@@ -2665,6 +2690,32 @@ function pintarSubs() {
   $('sbFijos').querySelectorAll('[data-fijo]').forEach((el) => el.onclick = () => editarFijo(s.fijos[el.dataset.fijo]));
   $('sbFijos').querySelectorAll('[data-pagar-fijo]').forEach((el) => el.onclick = (e) => { e.stopPropagation(); const f = s.fijos[el.dataset.pagarFijo]; conBoton(el, '…', () => hacer('marcarPagado', ['REC', f.fila], `✓ ${f.conc}: anotado`)); });
   $('menuSubs').textContent = `${act.length} activas · ${eur(mes)}/mes`;
+  if ($('menuSubs2')) $('menuSubs2').textContent = `${act.length} activas · ${eur(mes)}/mes`;
+  pintarCalSubs(act);
+}
+/* Calendario del mes: cada suscripción activa en su día de cobro; ✓ en verde si ya está pagada. */
+const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+let calDiaSel = null;
+function pintarCalSubs(act) {
+  const h = new Date(hoyLocal() + 'T12:00:00'), y = h.getFullYear(), mo = h.getMonth(), hoyD = h.getDate();
+  const nDias = new Date(y, mo + 1, 0).getDate(), primero = (new Date(y, mo, 1).getDay() + 6) % 7; // lunes = 0
+  const porDia = {};
+  act.forEach((x) => { const d = Math.min(Number(x.dia) || 1, nDias); (porDia[d] = porDia[d] || []).push(x); });
+  const total = act.reduce((t, x) => t + x.imp, 0), pagado = act.filter((x) => x.cobrado).reduce((t, x) => t + x.imp, 0);
+  $('sbCalMes').textContent = MESES_L[mo].charAt(0).toUpperCase() + MESES_L[mo].slice(1) + ' · ' + eur(total);
+  $('sbCalTot').textContent = `Pagado ${eur(pagado)} · falta ${eur(total - pagado)}`;
+  if (calDiaSel && !porDia[calDiaSel]) calDiaSel = null;
+  let html = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => `<div class="dow">${d}</div>`).join('') + '<span></span>'.repeat(primero);
+  for (let d = 1; d <= nDias; d++) {
+    const l = porDia[d], pag = l && l.every((x) => x.cobrado);
+    html += `<button class="${l ? 'con' : ''}${pag ? ' pag' : ''}${d === hoyD ? ' hoy' : ''}${d === calDiaSel ? ' sel' : ''}" ${l ? `data-d="${d}" aria-label="Día ${d}: ${l.map((x) => esc(x.nombre) + ' ' + eur(x.imp)).join(', ')}"` : 'tabindex="-1" aria-hidden="true"'}>${d}${l ? '<i></i>' : ''}</button>`;
+  }
+  $('sbCal').innerHTML = html;
+  const lista = (d) => { const l = d ? porDia[d] : act.slice().sort((a, b) => (a.dia || 0) - (b.dia || 0));
+    return (l || []).map((x) => `<div class="fila"><div class="ico">${iconoDe(x.icono, x.nombre + ' suscripción')}</div><div class="n"><div>${esc(x.nombre)}</div><div class="sub">Día ${esc(x.dia || '–')} · ${x.cobrado ? '✓ pagada' : 'pendiente'}</div></div><div class="a num">${eur(x.imp)}</div></div>`).join('') || '<div class="sub">Sin cobros</div>'; };
+  $('sbCalDia').innerHTML = (calDiaSel ? `<div class="sub" style="margin-bottom:4px">Día ${calDiaSel} · <button class="lnk" id="sbCalTodos" style="background:none;border:0;color:var(--lima);font:inherit;cursor:pointer;padding:0">ver todo el mes</button></div>` : '') + lista(calDiaSel);
+  $('sbCal').querySelectorAll('button[data-d]').forEach((b) => b.onclick = () => { const d = Number(b.dataset.d); calDiaSel = calDiaSel === d ? null : d; pintarCalSubs(act); });
+  if ($('sbCalTodos')) $('sbCalTodos').onclick = () => { calDiaSel = null; pintarCalSubs(act); };
 }
 function editarSub(x) {
   const nueva = !x; x = x || { nombre: '', imp: 0, dia: Number(hoyLocal().slice(8)), estado: 'Activa', notas: 'Mensual' };

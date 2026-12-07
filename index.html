@@ -396,6 +396,9 @@
   .tq .lnk { color:var(--lima); font-size:13px; font-weight:600; white-space:nowrap; }
   .tq-n { font-size:40px; font-weight:800; letter-spacing:-.04em; line-height:1.08; margin:4px 0 4px; }
   .tq-n small { font-size:20px; color:var(--sub); font-weight:700; }
+  .tq-ciclo { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-top:6px; font-weight:700; }
+  .tq-ciclo .num { font-size:17px; }
+  .tq-real { margin-top:12px; padding-top:12px; border-top:1px solid var(--glass-b); }
   .mc { padding:12px 14px; cursor:pointer; }
   .mc-v { font-weight:800; font-size:17px; margin-top:2px; letter-spacing:-.02em; }
   .fila { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
@@ -524,8 +527,13 @@
   <div class="wallet" id="wallet" aria-label="Tus cuentas: toca una para cambiar su saldo"></div>
   <div class="card tq" id="tqCard" role="button" tabindex="0" onclick="verCalculo()">
     <div class="sp"><span class="sub">Te queda para gastar</span><span class="lnk">Ver cálculo ›</span></div>
-    <div class="tq-n num" id="tqTotal">–</div>
-    <div class="sub" id="tqLinea"></div>
+    <div class="tq-ciclo"><span class="sub">Del ciclo</span><span class="num" id="tqCiclo">–</span></div>
+    <div class="sub" id="tqLinea" style="font-size:12px"></div>
+    <div class="tq-real">
+      <div class="sub">De verdad, con lo que tienes en tus cuentas</div>
+      <div class="tq-n num" id="tqTotal">–</div>
+      <div class="sub" id="tqRealLinea"></div>
+    </div>
     <div class="sub" id="tqVar" style="margin-top:6px"></div>
   </div>
   <div class="grid2" style="margin-top:10px">
@@ -649,8 +657,13 @@
   <div class="sub" id="planFechas"></div>
   <div class="card tq" style="margin-top:14px" role="button" tabindex="0" onclick="verCalculo()">
     <div class="sp"><span class="sub">Te queda para gastar</span><span class="lnk">Ver cálculo ›</span></div>
-    <div class="tq-n num" id="planTq">–</div>
-    <div class="sub" id="planTqLinea"></div>
+    <div class="tq-ciclo"><span class="sub">Del ciclo</span><span class="num" id="planTqCiclo">–</span></div>
+    <div class="sub" id="planTqLinea" style="font-size:12px"></div>
+    <div class="tq-real">
+      <div class="sub">De verdad, con lo que tienes en tus cuentas</div>
+      <div class="tq-n num" id="planTq">–</div>
+      <div class="sub" id="planTqRealLinea"></div>
+    </div>
   </div>
   <h2>Tu plan del mes</h2>
   <div class="card" style="padding:4px 16px" id="planGrupos"></div>
@@ -1238,6 +1251,10 @@ function pintarWallet() {
 }
 const tqNum = (n) => { const neg = n < -0.004, v = Math.abs(n); const [e, d] = v.toFixed(2).split('.');
   return `<span class="${neg ? 'neg' : ''}">${neg ? '−' : ''}${Number(e).toLocaleString('es-ES', { useGrouping: 'always' })}<small>,${d} €</small></span>`; };
+/** «Te queda de verdad»: saldo del día a día − lo que falta del plan (calculo.js) */
+const quedaReal = () => window.Calculo.quedaReal(S.teQueda, S.cuentasDetalle);
+const lineaReal = (r) => `${r.cuentas.length === 1 ? r.cuentas[0] : r.cuentas.length ? r.cuentas.join(' + ') : 'Día a día'} ${eurCorto(r.disponible)} − falta del plan ${eurCorto(r.pendiente)}`;
+const cifraCiclo = (n) => `<span class="${n < -0.004 ? 'neg' : ''}">${n < -0.004 ? '−' : ''}${eur(Math.abs(n))}</span>`;
 function pintarInicio() {
   const r = S.resumen, q = S.teQueda, h = new Date().getHours();
   const nombre = (S.config && S.config.nombre) || '';
@@ -1246,7 +1263,10 @@ function pintarInicio() {
   $('avatar').textContent = (nombre || (S.config && S.config.email) || '·').trim().charAt(0).toUpperCase();
   pintarWallet();
   if (q) {
-    $('tqTotal').innerHTML = tqNum(q.total);
+    const rr = quedaReal();
+    $('tqCiclo').innerHTML = cifraCiclo(q.total);
+    $('tqTotal').innerHTML = tqNum(rr.total);
+    $('tqRealLinea').textContent = lineaReal(rr);
     const ing = q.ingresosLista.length === 1 ? sinEmoji(q.ingresosLista[0].cat) : 'Ingresos';
     const extra = q.pasado + q.fueraPlan.total;
     $('tqLinea').textContent = `${ing} ${eurCorto(q.ingresos)} − plan del mes ${eurCorto(q.planTotal)}` + (extra > 0.004 ? ` − ${eurCorto(extra)} fuera del plan` : '');
@@ -1297,7 +1317,14 @@ function verCalculo() {
   const fila = (cat, t, sub, imp, cls, tipo) => `<div class="fila${cat ? ' toca' : ''}" ${cat ? `data-cat="${esc(cat)}" role="button" tabindex="0"` : ''}><div class="ico">${icono(cat, tipo)}</div><div class="n"><div>${esc(t)}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="a num ${cls || ''}">${imp}</div>${cat ? '<span class="arrow">›</span>' : ''}</div>`;
   const menos = (v) => (v > 0.004 ? '−' : '') + eur(v);
   const estado = (l) => l.plan > 0 && l.gastado >= l.plan - 0.005 ? 'Pagado ✓' : l.gastado < 0.005 ? 'Aún sin pagar' : `Llevas ${eur(l.gastado)} de ${eur(l.plan)}`;
-  let h = `<div class="card" style="text-align:center"><div class="sub">Libre para gastar</div><div class="tq-n num">${tqNum(q.total)}</div></div>`;
+  const rr = quedaReal();
+  let h = `<div class="card" style="text-align:center"><div class="sub">De verdad, con lo que tienes en tus cuentas</div><div class="tq-n num">${tqNum(rr.total)}</div><div class="sub">Del ciclo: ${eur(q.total)}</div></div>`;
+  h += '<div class="hd">De verdad · tus cuentas del día a día</div>'
+    + fila('', rr.cuentas.length ? rr.cuentas.join(' + ') : 'Sin cuentas del día a día', 'Saldo actual', eur(rr.disponible), 'pos')
+    + fila('', 'Falta por pagar del plan', `Fijos ${eurCorto(rr.pendientes.fijos)} · variables ${eurCorto(rr.pendientes.variables)} · ahorro ${eurCorto(rr.pendientes.ahorro)}`, menos(rr.pendiente))
+    + `<div class="tq-total"><span>Te queda de verdad</span><span class="num ${rr.total < 0 ? 'neg' : 'pos'}">${rr.total < 0 ? '−' : ''}${eur(Math.abs(rr.total))}</span></div>`
+    + '<div class="sub" style="margin-top:8px">Cuenta también lo que traías de otros ciclos. Lo ya pagado ya ha salido del saldo, por eso solo resta lo que falta.</div>'
+    + '<div class="hd">Del ciclo · solo el dinero de este mes</div>';
   h += '<div class="hd">Ingresos del ciclo</div>' + (q.ingresosLista.length ? q.ingresosLista.map((x) => fila(x.cat, sinEmoji(x.cat), '', '+' + eur(x.imp), 'pos', 'Ingreso')).join('') : fila('', 'Aún no has cobrado', 'Cuando anotes la nómina aparecerá aquí', eur(0), '', 'Ingreso'));
   if (q.fijos.lineas.length) h += '<div class="hd">Fijos · cuentan aunque no estén pagados</div>' + q.fijos.lineas.map((l) => fila(l.cat, sinEmoji(l.cat), estado(l), menos(l.plan))).join('');
   if (q.ahorro.lineas.length) h += '<div class="hd">Ahorro</div>' + q.ahorro.lineas.map((l) => fila(l.cat, sinEmoji(l.cat), l.gastado > 0.004 ? `Apartado ${eur(l.gastado)} de ${eur(l.plan)}` : 'Aún sin apartar', menos(l.plan))).join('');
@@ -1307,7 +1334,7 @@ function verCalculo() {
     ? pas.map((l) => fila(l.cat, sinEmoji(l.cat), `${eur(l.gastado)} de ${eur(l.plan)}`, menos(l.pasado), 'neg')).join('') + (q.ahorro.pasado > 0.004 ? fila('ahorro', 'Ahorro de más', `${eur(q.ahorro.gastado)} de ${eur(q.ahorro.plan)}`, menos(q.ahorro.pasado), 'neg') : '')
     : fila('', 'Nada', 'Si te pasas en una categoría, se resta aquí', eur(0)));
   if (q.fueraPlan.lineas.length) h += '<div class="hd">Fuera del plan</div>' + q.fueraPlan.lineas.map((l) => fila(l.cat, sinEmoji(l.cat), 'Esta categoría no tiene importe en tu plan', menos(l.gastado), 'neg')).join('');
-  h += `<div class="tq-total"><span>Te queda</span><span class="num ${q.total < 0 ? 'neg' : 'pos'}">${q.total < 0 ? '−' : ''}${eur(Math.abs(q.total))}</span></div>`;
+  h += `<div class="tq-total"><span>Te queda del ciclo</span><span class="num ${q.total < 0 ? 'neg' : 'pos'}">${q.total < 0 ? '−' : ''}${eur(Math.abs(q.total))}</span></div>`;
   h += '<div class="sub" style="margin-top:10px">En lo compartido cuenta solo tu parte. Los saldos de las cuentas usan el importe real.</div>';
   abrirHoja('de dónde sale', 'Te queda para gastar', h);
   $('hojaCuerpo').querySelectorAll('.fila[data-cat]').forEach((el) => {
@@ -1336,7 +1363,10 @@ function pintarPlan() {
   const r = S.resumen, q = S.teQueda; if (!q) return;
   $('planTitulo').textContent = 'Plan de ' + r.ciclo.replace(/\s\d{4}$/, '');
   $('planFechas').textContent = `${r.inicio} – ${r.fin}`;
-  $('planTq').innerHTML = tqNum(q.total);
+  const rr = quedaReal();
+  $('planTqCiclo').innerHTML = cifraCiclo(q.total);
+  $('planTq').innerHTML = tqNum(rr.total);
+  $('planTqRealLinea').textContent = lineaReal(rr);
   $('planTqLinea').textContent = `Ingresos ${eurCorto(q.ingresos)} − plan ${eurCorto(q.planTotal)}` + (q.pasado + q.fueraPlan.total > 0.004 ? ` − ${eurCorto(q.pasado + q.fueraPlan.total)} fuera del plan` : '');
   const linea = (l) => { const pct = l.plan > 0 ? Math.min(100, l.gastado / l.plan * 100) : 100, over = l.pasado > 0.004;
     return `<div class="fila toca" data-cat="${esc(l.cat)}" role="button" tabindex="0"><div class="ico">${icono(l.cat)}</div><div class="n"><div class="sp"><span>${esc(sinEmoji(l.cat))}</span><span class="sub num ${over ? 'neg' : ''}">${eur(l.gastado)} / ${eur(l.plan)}</span></div><div class="bar"><i style="width:${pct}%" class="${over ? 'over' : pct >= 85 && pct < 100 ? 'warn' : ''}"></i></div></div></div>`; };

@@ -12,6 +12,10 @@
  *                          − lo gastado fuera del plan (categorías sin plan o sin categoría).
  * Ejemplo: cobras 500, alquiler 200, comida 100 → 200. Si la comida llega a 120 → 180.
  *
+ * «Te queda de verdad» (quedaReal) = saldo de las cuentas del día a día
+ *                                   − lo que aún falta por pagar o apartar del plan del ciclo.
+ * Cuenta también el dinero que traías de ciclos anteriores; «te queda» solo mira el dinero del ciclo.
+ *
  * Sin dependencias: window.Calculo en el navegador, require() en Node (tests).
  * Movimientos con la forma interna de logica.js: { fecha, tipo, cat, imp, parte, estado, ... }.
  */
@@ -109,6 +113,24 @@
     };
   }
 
+  /**
+   * Lo que te queda de verdad: lo que tienes en las cuentas del día a día menos lo que aún falta
+   * por pagar o apartar del plan. Lo ya pagado ya ha salido del saldo, así que solo resta lo pendiente.
+   * q: resultado de teQueda · cuentas: [{ nombre, rol, saldo }] (saldo actual de cada cuenta).
+   */
+  function quedaReal(q, cuentas) {
+    const diario = (cuentas || []).filter((a) => a.rol === 'dia_a_dia');
+    const disponible = red(diario.reduce((s, a) => s + (Number(a.saldo) || 0), 0));
+    // Pendiente = plan − lo confirmado (lo previsto aún no ha salido de la cuenta)
+    const pend = (l) => red(l.reduce((s, x) => s + Math.max(0, x.plan - x.hecho), 0));
+    const fijos = q ? pend(q.fijos.lineas) : 0, variables = q ? pend(q.variables.lineas) : 0;
+    // El ahorro se mira junto, como en teQueda
+    const ahorro = q ? red(Math.max(0, q.ahorro.plan - q.ahorro.lineas.reduce((s, x) => s + x.hecho, 0))) : 0;
+    const pendiente = red(fijos + variables + ahorro);
+    return { cuentas: diario.map((a) => a.nombre), disponible, pendiente,
+      pendientes: { fijos, variables, ahorro }, total: red(disponible - pendiente) };
+  }
+
   /** Gasto por categoría en tu parte (para gráficas): solo lo confirmado del ciclo. */
   function gastoPorCategoria(movs, c) {
     const out = {};
@@ -120,5 +142,5 @@
     return out;
   }
 
-  return { red, importes, coste, teQueda, gastoPorCategoria };
+  return { red, importes, coste, teQueda, quedaReal, gastoPorCategoria };
 });

@@ -760,6 +760,8 @@
     </div>
   </div>
   <div id="sbAvisos"></div>
+  <h2>Calendario del mes</h2>
+  <div class="card" style="padding:4px 16px" id="sbCal"></div>
   <h2>Suscripciones <span style="text-transform:none;letter-spacing:0;font-weight:400">· toca para cambiar</span></h2>
   <div class="card" style="padding:4px 16px" id="sbLista"></div>
   <button class="btn sec" id="sbNueva">＋ Añadir suscripción</button>
@@ -900,6 +902,7 @@
   <div class="script">tu perfil</div>
   <h1>Ajustes</h1>
   <div class="card" style="padding:4px 16px;margin-top:14px">
+      <div class="menu-item" onclick="ir('subs')"><div class="mi-ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></div><div class="mi-t">Calendario de suscripciones<div class="mi-s" id="menuSubsPerfil">Qué pagas cada día del mes</div></div><span class="arrow">›</span></div>
       <div class="menu-item" onclick="ir('comp')"><div class="mi-ico"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5M13 15.2c.9-.5 1.9-.7 3-.7 2.2 0 4.2 1.5 5 4.5"/></svg></div><div class="mi-t">Cuentas compartidas<div class="mi-s" id="menuComp">Quién debe a quién</div></div><span class="arrow">›</span></div>
     <div id="menuCasas"></div>
       <div class="menu-item" onclick="ir('hogar')"><div class="mi-ico"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></div><div class="mi-t">Gastos del hogar<div class="mi-s" id="menuHogar">Personas y gastos del hogar</div></div><span class="arrow">›</span></div>
@@ -2538,6 +2541,11 @@ function pintarSubs() {
   $('sbFijos').querySelectorAll('[data-fijo]').forEach((el) => el.onclick = () => editarFijo(s.fijos[el.dataset.fijo]));
   $('sbFijos').querySelectorAll('[data-pagar-fijo]').forEach((el) => el.onclick = (e) => { e.stopPropagation(); const f = s.fijos[el.dataset.pagarFijo]; conBoton(el, '…', () => hacer('marcarPagado', ['REC', f.fila], `✓ ${f.conc}: anotado`)); });
   $('menuSubs').textContent = `${act.length} activas · ${eur(mes)}/mes`;
+  const hoyD = Number(hoyLocal().slice(8));
+  const cal = act.map((x) => ({ dia: x.dia || 0, n: x.nombre, imp: x.imp, ok: !!x.cobrado, ico: iconoDe(x.icono, x.nombre + ' suscripción'), t: 'Suscripción' }))
+    .concat(fijos.map((f) => ({ dia: f.dia || 0, n: f.conc, imp: f.imp, ok: !!f.pagado, t: 'Fijo' })))
+    .sort((a, b) => a.dia - b.dia || b.imp - a.imp);
+  $('sbCal').innerHTML = cal.length ? cal.map((c) => `<div class="line"><div class="l-ico"><div class="ico" style="font-weight:700;font-size:13px">${c.dia || '–'}</div><div><div>${esc(c.n)}</div><div class="sub">${c.t} · ${c.ok ? '✓ Pagado' : c.dia && c.dia < hoyD ? 'Pendiente de marcar' : c.dia === hoyD ? 'Toca hoy' : 'Toca el día ' + (c.dia || '–')}</div></div></div><div class="v num${c.ok ? ' pos' : ''}">${eur(c.imp)}</div></div>`).join('') : '<div class="empty">No tienes pagos fijos ni suscripciones</div>';
 }
 function editarSub(x) {
   const nueva = !x; x = x || { nombre: '', imp: 0, dia: Number(hoyLocal().slice(8)), estado: 'Activa', notas: 'Mensual' };
